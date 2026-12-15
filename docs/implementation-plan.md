@@ -15,7 +15,7 @@ Repo: `AK-Lmn/Githolo` (currently empty scaffold, branch `main`).
 ## Global Constraints
 
 - Next.js 15 App Router, React 19, TypeScript strict mode.
-- Tables: `profiles` (username pk, avatar_url, name, public_repos, followers, fetched_at), `profile_stats` (username, merged_prs, top_languages jsonb, contribution_streak).
+- Tables: `profiles` (username pk, login, avatar_url, name, public_repos, followers, fetched_at), `profile_stats` (username, merged_prs, top_languages jsonb, contribution_streak).
 - Routes: `/` search form, `/{username}` card view with copy-embed button, `GET /api/card/{username}` cached JSON, revalidate every 6 hours.
 - Design is done in Figma first (manual, free plan). Save link in `design/figma-link.md`, copy tokens into `tailwind.config`. One frame per page (desktop and mobile) plus a tokens page.
 - UI library: shadcn/ui.
@@ -98,7 +98,7 @@ Kim does this by hand. No code task starts on UI until it is done.
 **Interfaces:**
 - Produces:
   - `type TopLanguage = { name: string; repoCount: number; percent: number }`
-  - `type CardData = { username: string; name: string | null; avatarUrl: string; publicRepos: number; followers: number; mergedPrs: number; topLanguages: TopLanguage[]; contributionStreak: number; fetchedAt: string }`
+  - `type CardData = { username: string; login: string; name: string | null; avatarUrl: string; publicRepos: number; followers: number; mergedPrs: number; topLanguages: TopLanguage[]; contributionStreak: number; fetchedAt: string }`
   - `isValidUsername(input: string): boolean` (GitHub rules: 1-39 chars, alphanumeric or single hyphens, no leading/trailing hyphen)
   - `normalizeUsername(input: string): string` (trim, lowercase)
 

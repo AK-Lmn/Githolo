@@ -8,22 +8,20 @@ import {
   fetchProfile,
   fetchTopLanguages,
 } from "@/lib/github";
-import type { CardData, TopLanguage } from "@/lib/types";
-import { normalizeUsername } from "@/lib/username";
+import type { CardData } from "@/lib/types";
+import { isValidUsername, normalizeUsername } from "@/lib/username";
 
 export const CARD_TTL_MS = 21_600_000;
 
 export type GithubApi = {
-  fetchProfile(username: string): Promise<{
-    username: string;
-    name: string | null;
-    avatarUrl: string;
-    publicRepos: number;
-    followers: number;
-  }>;
-  fetchMergedPrCount(username: string): Promise<number>;
-  fetchTopLanguages(username: string): Promise<TopLanguage[]>;
-  fetchContributionStreak(username: string): Promise<number>;
+  fetchProfile: (username: string) => ReturnType<typeof fetchProfile>;
+  fetchMergedPrCount: (
+    username: string,
+  ) => ReturnType<typeof fetchMergedPrCount>;
+  fetchTopLanguages: (username: string) => ReturnType<typeof fetchTopLanguages>;
+  fetchContributionStreak: (
+    username: string,
+  ) => ReturnType<typeof fetchContributionStreak>;
 };
 
 export type CardStore = {
@@ -48,6 +46,7 @@ export const drizzleStore: CardStore = {
     if (!r) return null;
     return {
       username: r.profiles.username,
+      login: r.profiles.login,
       name: r.profiles.name,
       avatarUrl: r.profiles.avatarUrl,
       publicRepos: r.profiles.publicRepos,
@@ -61,6 +60,7 @@ export const drizzleStore: CardStore = {
 
   async upsert(data) {
     const profile = {
+      login: data.login,
       avatarUrl: data.avatarUrl,
       name: data.name,
       publicRepos: data.publicRepos,
@@ -99,6 +99,9 @@ export async function getCardData(
   };
 
   const name = normalizeUsername(username);
+  if (!isValidUsername(name)) {
+    throw new GithubError("not_found", "Invalid username");
+  }
   const existing = await store.get(name);
   const current = now();
 
@@ -109,16 +112,17 @@ export async function getCardData(
     return existing;
   }
 
+  let data: CardData;
   try {
-    const [profile, mergedPrs, topLanguages, contributionStreak] =
-      await Promise.all([
-        github.fetchProfile(name),
-        github.fetchMergedPrCount(name),
-        github.fetchTopLanguages(name),
-        github.fetchContributionStreak(name),
-      ]);
-    const data: CardData = {
+    const profile = await github.fetchProfile(name);
+    const [mergedPrs, topLanguages, contributionStreak] = await Promise.all([
+      github.fetchMergedPrCount(name),
+      github.fetchTopLanguages(name),
+      github.fetchContributionStreak(name),
+    ]);
+    data = {
       username: name,
+      login: profile.login,
       name: profile.name,
       avatarUrl: profile.avatarUrl,
       publicRepos: profile.publicRepos,
@@ -128,16 +132,19 @@ export async function getCardData(
       contributionStreak,
       fetchedAt: current.toISOString(),
     };
-    await store.upsert(data);
-    return data;
   } catch (err) {
-    if (
-      existing &&
-      err instanceof GithubError &&
-      (err.kind === "rate_limited" || err.kind === "upstream")
-    ) {
-      return existing;
+    if (err instanceof GithubError && err.kind === "not_found") throw err;
+    if (!existing) throw err;
+    if (!(err instanceof GithubError)) {
+      console.error("github fetch failed, serving stale row", err);
     }
-    throw err;
+    return existing;
   }
+
+  try {
+    await store.upsert(data);
+  } catch (err) {
+    console.error("card upsert failed, returning fetched data", err);
+  }
+  return data;
 }

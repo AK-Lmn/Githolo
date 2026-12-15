@@ -62,7 +62,7 @@ export async function fetchProfile(
   username: string,
   f: typeof fetch = fetch,
 ): Promise<{
-  username: string;
+  login: string;
   name: string | null;
   avatarUrl: string;
   publicRepos: number;
@@ -79,7 +79,7 @@ export async function fetchProfile(
     followers: number;
   };
   return {
-    username: u.login,
+    login: u.login,
     name: u.name ?? null,
     avatarUrl: u.avatar_url,
     publicRepos: u.public_repos,

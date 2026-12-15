@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CARD_TTL_MS,
   getCardData,
@@ -14,6 +14,7 @@ const NOW = new Date("2026-06-01T12:00:00.000Z");
 function row(over: Partial<CardData> = {}): CardData {
   return {
     username: "octocat",
+    login: "octocat",
     name: "Octo Cat",
     avatarUrl: "https://example.com/a.png",
     publicRepos: 8,
@@ -40,7 +41,7 @@ function memoryStore(initial: CardData[] = []) {
 function fakeGithub(over: Partial<GithubApi> = {}): GithubApi {
   return {
     fetchProfile: vi.fn(async (username: string) => ({
-      username,
+      login: username,
       name: "Octo Cat",
       avatarUrl: "https://example.com/a.png",
       publicRepos: 20,
@@ -58,6 +59,10 @@ function fakeGithub(over: Partial<GithubApi> = {}): GithubApi {
 function deps(store: CardStore, github: GithubApi): CacheDeps {
   return { now: () => NOW, store, github };
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("getCardData", () => {
   it("returns cached row without calling github when fresh", async () => {
@@ -177,5 +182,92 @@ describe("getCardData", () => {
       { name: "Go", repoCount: 2, percent: 100 },
     ]);
     expect(rows.size).toBe(1);
+  });
+
+  it("mixed-case miss writes lowercase key and keeps login casing", async () => {
+    const { store, rows } = memoryStore();
+    const github = fakeGithub({
+      fetchProfile: vi.fn(async () => ({
+        login: "AK-Lmn",
+        name: null,
+        avatarUrl: "https://example.com/a.png",
+        publicRepos: 1,
+        followers: 2,
+      })),
+    });
+    const out = await getCardData("AK-Lmn", deps(store, github));
+    expect(out.username).toBe("ak-lmn");
+    expect(out.login).toBe("AK-Lmn");
+    expect(store.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ username: "ak-lmn", login: "AK-Lmn" }),
+    );
+    expect(rows.has("ak-lmn")).toBe(true);
+  });
+
+  it("returns existing row when github throws a TypeError", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const old = row({
+      fetchedAt: new Date(NOW.getTime() - CARD_TTL_MS - 1).toISOString(),
+    });
+    const { store } = memoryStore([old]);
+    const github = fakeGithub({
+      fetchTopLanguages: vi.fn(async () => {
+        throw new TypeError("x is not iterable");
+      }),
+    });
+    const out = await getCardData("octocat", deps(store, github));
+    expect(out).toEqual(old);
+    expect(store.upsert).not.toHaveBeenCalled();
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("rethrows a TypeError when no row exists", async () => {
+    const { store } = memoryStore();
+    const github = fakeGithub({
+      fetchProfile: vi.fn(async () => {
+        throw new TypeError("bad body");
+      }),
+    });
+    await expect(
+      getCardData("octocat", deps(store, github)),
+    ).rejects.toBeInstanceOf(TypeError);
+  });
+
+  it("returns fetched data when upsert throws", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { store } = memoryStore();
+    vi.mocked(store.upsert).mockRejectedValue(new Error("db down"));
+    const out = await getCardData("octocat", deps(store, fakeGithub()));
+    expect(out.mergedPrs).toBe(7);
+    expect(out.fetchedAt).toBe(NOW.toISOString());
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("nonexistent user returns not_found even when search is rate limited", async () => {
+    const { store } = memoryStore();
+    const github = fakeGithub({
+      fetchProfile: vi.fn(async () => {
+        throw new GithubError("not_found", "nope");
+      }),
+      fetchMergedPrCount: vi.fn(async () => {
+        throw new GithubError("rate_limited", "slow down");
+      }),
+    });
+    await expect(
+      getCardData("ghost", deps(store, github)),
+    ).rejects.toMatchObject({ kind: "not_found" });
+    expect(github.fetchMergedPrCount).not.toHaveBeenCalled();
+    expect(github.fetchTopLanguages).not.toHaveBeenCalled();
+    expect(github.fetchContributionStreak).not.toHaveBeenCalled();
+  });
+
+  it("invalid username throws not_found without touching store or github", async () => {
+    const { store } = memoryStore();
+    const github = fakeGithub();
+    await expect(
+      getCardData("-bad-", deps(store, github)),
+    ).rejects.toMatchObject({ kind: "not_found" });
+    expect(store.get).not.toHaveBeenCalled();
+    expect(github.fetchProfile).not.toHaveBeenCalled();
   });
 });

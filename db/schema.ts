@@ -3,6 +3,7 @@ import type { TopLanguage } from "@/lib/types";
 
 export const profiles = pgTable("profiles", {
   username: text("username").primaryKey(),
+  login: text("login").notNull(),
   avatarUrl: text("avatar_url").notNull(),
   name: text("name"),
   publicRepos: integer("public_repos").notNull(),

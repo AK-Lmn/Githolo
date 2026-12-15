@@ -1,5 +1,5 @@
 {
-  "id": "c2c7ccbe-9845-42b3-8071-c3b88329cfb5",
+  "id": "825b7d8e-a551-47f5-aaa5-dd1bccb47c99",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -63,6 +63,12 @@
           "name": "username",
           "type": "text",
           "primaryKey": true,
+          "notNull": true
+        },
+        "login": {
+          "name": "login",
+          "type": "text",
+          "primaryKey": false,
           "notNull": true
         },
         "avatar_url": {

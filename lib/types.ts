@@ -6,6 +6,7 @@ export type TopLanguage = {
 
 export type CardData = {
   username: string;
+  login: string;
   name: string | null;
   avatarUrl: string;
   publicRepos: number;

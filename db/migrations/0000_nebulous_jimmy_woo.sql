@@ -7,6 +7,7 @@ CREATE TABLE "profile_stats" (
 --> statement-breakpoint
 CREATE TABLE "profiles" (
 	"username" text PRIMARY KEY NOT NULL,
+	"login" text NOT NULL,
 	"avatar_url" text NOT NULL,
 	"name" text,
 	"public_repos" integer NOT NULL,

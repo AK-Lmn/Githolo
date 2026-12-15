@@ -48,7 +48,7 @@ describe("fetchProfile", () => {
       followers: 42,
     });
     await expect(fetchProfile("octocat", f)).resolves.toEqual({
-      username: "octocat",
+      login: "octocat",
       name: "The Octocat",
       avatarUrl: "https://a/1.png",
       publicRepos: 8,
