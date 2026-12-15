@@ -215,9 +215,10 @@ Kim does this by hand. No code task starts on UI until it is done.
 - **Type consistency:** `CardData`, `TopLanguage`, `GithubError.kind`, `getCardData` and `normalizeUsername` have the same names and signatures in Tasks 3-8.
 - **Proportion:** plan is short relative to the spec's surrounding conventions; code appears only as signatures and test names.
 
-## Decisions to confirm before execution
+## Decisions (confirmed 2026-12-15)
 
-1. **Streak source.** The spec says REST, but REST cannot give a contribution streak (the public events feed is capped at 90 days). The plan uses one GraphQL query for streak only, so `GITHUB_TOKEN` is required. Alternative: drop streak from the MVP.
-2. **Top languages.** Computed from repo counts (not bytes) to avoid one extra request per repo. Alternative: per-repo `/languages` calls, more accurate but slower and rate-limit heavy.
-3. **Route prefix.** Kept as `/api/card/...` per the githolo spec, not the shared `/api/v1` convention.
-4. **Hosting.** Not specified. Vercel plus Neon is the assumed default.
+1. **Streak source:** one GraphQL query for streak only; `GITHUB_TOKEN` required.
+2. **Top languages:** computed from repo counts, not bytes.
+3. **Route prefix:** `/api/card/...` per the githolo spec (default kept).
+4. **Hosting:** Vercel plus Neon (default kept; not needed until deploy).
+5. **Execution:** subagent-driven.
