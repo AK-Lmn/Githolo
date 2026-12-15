@@ -14,7 +14,7 @@ Turns a GitHub username into a shareable 3D tilt card.
 1. Copy the env file and fill in values:
 
    ```sh
-   cp .env.example .env.local
+   cp .env.example .env
    ```
 
    `DATABASE_URL` points at Postgres. `GITHUB_TOKEN` is optional and raises
