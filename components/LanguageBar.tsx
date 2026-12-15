@@ -20,7 +20,7 @@ function toSegments(languages: TopLanguage[]): Segment[] {
     segments.push({
       name: "Other",
       percent: remainder,
-      color: "var(--secondary)",
+      color: "color-mix(in oklab, var(--muted-foreground) 45%, transparent)",
     });
   }
   return segments;
