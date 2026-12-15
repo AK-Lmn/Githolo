@@ -3,7 +3,9 @@
 import Image from "next/image";
 import {
   useEffect,
+  useId,
   useRef,
+  useState,
   useSyncExternalStore,
   type ComponentProps,
   type PointerEvent,
@@ -59,6 +61,7 @@ export function HoloCard({ data }: { data: CardData }) {
   const cardRef = useRef<HTMLElement>(null);
   const reducedMotion = usePrefersReducedMotion();
   const displayName = data.name ?? data.login;
+  const titleId = useId();
 
   useEffect(() => {
     if (reducedMotion && cardRef.current) clearTilt(cardRef.current, false);
@@ -92,7 +95,7 @@ export function HoloCard({ data }: { data: CardData }) {
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
     >
-      <CardShell ref={cardRef}>
+      <CardShell ref={cardRef} aria-labelledby={titleId}>
         <header className="flex items-center gap-4">
           <Image
             src={data.avatarUrl}
@@ -102,7 +105,9 @@ export function HoloCard({ data }: { data: CardData }) {
             className="size-14 shrink-0 rounded-full bg-secondary"
           />
           <div className="flex min-w-0 flex-col">
-            <h2 className="truncate text-title font-semibold">{displayName}</h2>
+            <h2 id={titleId} className="truncate text-title font-semibold">
+              {displayName}
+            </h2>
             <p className="truncate text-sm text-muted-foreground">
               @{data.login}
             </p>
@@ -122,13 +127,7 @@ export function HoloCard({ data }: { data: CardData }) {
         <LanguageBar languages={data.topLanguages} />
 
         <CardFooter>
-          <time
-            dateTime={data.fetchedAt}
-            suppressHydrationWarning
-            className="font-mono text-2xs text-muted-foreground"
-          >
-            {formatUpdated(data.fetchedAt, Date.now())}
-          </time>
+          <UpdatedTime fetchedAt={data.fetchedAt} />
         </CardFooter>
       </CardShell>
     </div>
@@ -141,7 +140,9 @@ export function HoloCardSkeleton() {
 
   return (
     <CardShell aria-busy="true">
-      <span className="sr-only">Loading card</span>
+      <span role="status" className="sr-only">
+        Loading card
+      </span>
       <div aria-hidden="true" className="contents">
         <div className="flex items-center gap-4">
           <div className={cn(shape, "size-14 shrink-0")} />
@@ -227,6 +228,33 @@ function StatsGrid({
     >
       {children}
     </dl>
+  );
+}
+
+// The page is cached for hours, so a relative time rendered on the server
+// would go stale. Server and first client render show the fetch date; the
+// relative label replaces it after mount and refreshes every minute.
+function UpdatedTime({ fetchedAt }: { fetchedAt: string }) {
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const label =
+    now === null
+      ? `updated ${fetchedAt.slice(0, 10)}`
+      : formatUpdated(fetchedAt, now);
+
+  return (
+    <time
+      dateTime={fetchedAt}
+      className="font-mono text-2xs text-muted-foreground"
+    >
+      {label}
+    </time>
   );
 }
 

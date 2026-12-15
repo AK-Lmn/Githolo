@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { HoloCard, HoloCardSkeleton } from "@/components/HoloCard";
 import { LanguageBar } from "@/components/LanguageBar";
 import type { CardData, TopLanguage } from "@/lib/types";
@@ -84,12 +85,30 @@ describe("HoloCard", () => {
     expect(screen.getByText("@Octo-Cat")).toBeInTheDocument();
   });
 
-  it("renders the avatar and the updated time", () => {
-    const { container } = render(<HoloCard data={data} />);
+  it("renders the avatar and the updated time relative to now", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-15T12:00:00Z"));
+    const fixed = { ...data, fetchedAt: "2026-12-15T10:00:00.000Z" };
+    const { container } = render(<HoloCard data={fixed} />);
     expect(container.querySelector("img")).toBeInTheDocument();
     const time = container.querySelector("time");
-    expect(time).toHaveAttribute("dateTime", data.fetchedAt);
-    expect(time).toHaveTextContent("updated just now");
+    expect(time).toHaveAttribute("dateTime", fixed.fetchedAt);
+    expect(time).toHaveTextContent("updated 2h ago");
+    vi.useRealTimers();
+  });
+
+  it("server-renders the fetch date, not a relative time that would go stale", () => {
+    const fixed = { ...data, fetchedAt: "2026-12-15T10:00:00.000Z" };
+    const html = renderToString(<HoloCard data={fixed} />);
+    expect(html).toContain("updated 2026-12-15");
+    expect(html).not.toMatch(/ago|just now/);
+  });
+
+  it("is a named article", () => {
+    render(<HoloCard data={data} />);
+    expect(
+      screen.getByRole("article", { name: "The Octocat" }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -170,6 +189,7 @@ describe("HoloCardSkeleton", () => {
   it("is aria-busy and shows no stats numbers", () => {
     const { container } = render(<HoloCardSkeleton />);
     expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading card");
     expect(screen.getByText("Loading card")).toBeInTheDocument();
     expect(screen.getByText("Merged PRs")).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/\d/);
@@ -224,6 +244,19 @@ describe("LanguageBar", () => {
     expect(screen.getByRole("img")).toHaveAttribute(
       "aria-label",
       "TypeScript 38%, Python 24%, Go 20%, Rust 14%, Other 4%",
+    );
+  });
+
+  it("folds 0% languages into Other instead of listing them", () => {
+    const withZero: TopLanguage[] = [
+      { name: "TypeScript", repoCount: 199, percent: 99 },
+      { name: "Lua", repoCount: 1, percent: 0 },
+    ];
+    render(<LanguageBar languages={withZero} />);
+    expect(screen.queryByText("Lua")).not.toBeInTheDocument();
+    expect(screen.getByRole("img")).toHaveAttribute(
+      "aria-label",
+      "TypeScript 99%, Other 1%",
     );
   });
 });

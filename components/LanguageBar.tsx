@@ -7,20 +7,22 @@ type Segment = {
   color: string;
 };
 
-// Percents arrive floored, so they can sum below 100. The rest becomes "Other".
+// Percents arrive floored, so they can sum below 100, and a small language can
+// floor to 0. Both go into "Other".
 function toSegments(languages: TopLanguage[]): Segment[] {
-  const segments = languages.map((language) => ({
+  const shown = languages.filter((language) => language.percent > 0);
+  const segments = shown.map((language) => ({
     name: language.name,
     percent: language.percent,
     color: languageColor(language.name),
   }));
-  const total = languages.reduce((sum, language) => sum + language.percent, 0);
+  const total = shown.reduce((sum, language) => sum + language.percent, 0);
   const remainder = 100 - total;
   if (remainder >= 1) {
     segments.push({
       name: "Other",
       percent: remainder,
-      color: "color-mix(in oklab, var(--muted-foreground) 45%, transparent)",
+      color: "#737373",
     });
   }
   return segments;
@@ -56,18 +58,16 @@ function LanguageBreakdown({ segments }: { segments: Segment[] }) {
         aria-label={label}
         className="mt-2 flex h-2 w-full gap-0.5 overflow-hidden rounded-full"
       >
-        {segments
-          .filter((segment) => segment.percent > 0)
-          .map((segment) => (
-            <div
-              key={segment.name}
-              className="h-full min-w-0"
-              style={{
-                width: `${segment.percent}%`,
-                backgroundColor: segment.color,
-              }}
-            />
-          ))}
+        {segments.map((segment) => (
+          <div
+            key={segment.name}
+            className="h-full min-w-0"
+            style={{
+              width: `${segment.percent}%`,
+              backgroundColor: segment.color,
+            }}
+          />
+        ))}
       </div>
       <ul className="mt-3 flex flex-wrap gap-x-3.5 gap-y-1.5">
         {segments.map((segment) => (

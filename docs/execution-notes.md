@@ -26,6 +26,12 @@ Before or during Task 7/8:
 - Add `playwright-report`, `test-results` and `coverage` to the ESLint ignores. `test:e2e` exits non-zero until specs exist.
 - Replace the stock `app/page.tsx`.
 
+From the Task 7 review, for Task 8:
+- `next/image` only allows `avatars.githubusercontent.com`. E2E seed or mock data must use that host, or the test build needs `images.unoptimized`. `page.route` cannot intercept the server-side image optimizer.
+- Pages must supply an `h1`. HoloCard uses `h2` for the name and `h3` for "Top languages".
+- `HoloCardSkeleton` lives in a client module. It works from a server `loading.tsx` but ships a little JS; move it to its own file if that matters.
+- Five languages plus "Other" can wrap the legend to three rows (466px vs the 444px skeleton), a 22px shift when data arrives.
+
 Before deploy (Vercel + Neon):
 - Tune `lib/db.ts` for Neon: pooled host, small `max`, `idle_timeout`, `connect_timeout`, and a `globalThis` cache.
 - Add a migration step to the deploy.
