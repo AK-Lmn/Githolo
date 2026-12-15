@@ -10,6 +10,7 @@ const mockedGet = vi.mocked(getCardData);
 
 const CARD: CardData = {
   username: "octocat",
+  login: "octocat",
   name: "Octo Cat",
   avatarUrl: "https://example.com/a.png",
   publicRepos: 8,
@@ -58,17 +59,25 @@ describe("GET /api/card/[username]", () => {
   });
 
   it("502 maps rate_limited with no cache", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     mockedGet.mockRejectedValue(new GithubError("rate_limited", "slow down"));
     const res = await call("octocat");
     expect(res.status).toBe(502);
     expect((await res.json()).error.code).toBe("github_unavailable");
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("rate_limited"));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("slow down"));
+    warn.mockRestore();
   });
 
   it("502 maps upstream with no cache", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     mockedGet.mockRejectedValue(new GithubError("upstream", "boom"));
     const res = await call("octocat");
     expect(res.status).toBe(502);
     expect((await res.json()).error.code).toBe("github_unavailable");
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("upstream"));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("boom"));
+    warn.mockRestore();
   });
 
   it("500 on unexpected error without leaking message", async () => {
@@ -85,6 +94,7 @@ describe("GET /api/card/[username]", () => {
 
   it("error responses are not cacheable", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
     const invalid = await call("-bad-");
     mockedGet.mockRejectedValueOnce(new GithubError("not_found", "x"));
     const missing = await call("ghost");

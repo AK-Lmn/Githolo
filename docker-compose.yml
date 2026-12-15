@@ -15,16 +15,27 @@ services:
       timeout: 5s
       retries: 10
 
+  migrate:
+    build: .
+    command: npx drizzle-kit migrate
+    environment:
+      DATABASE_URL: postgres://githolo:githolo@db:5432/githolo
+    depends_on:
+      db:
+        condition: service_healthy
+
   app:
     build: .
     ports:
       - "3000:3000"
     environment:
       DATABASE_URL: postgres://githolo:githolo@db:5432/githolo
-      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN}
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   githolo-db:

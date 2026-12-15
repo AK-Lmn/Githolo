@@ -17,8 +17,9 @@ Turns a GitHub username into a shareable 3D tilt card.
    cp .env.example .env
    ```
 
-   `DATABASE_URL` points at Postgres. `GITHUB_TOKEN` is optional and raises
-   the GitHub API rate limit.
+   `DATABASE_URL` points at Postgres. `GITHUB_TOKEN` is required: the contribution
+   streak uses the GraphQL API, which needs auth. A classic or fine-grained
+   token with no scopes is enough.
 
 2. Install dependencies:
 

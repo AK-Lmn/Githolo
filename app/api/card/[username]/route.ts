@@ -34,6 +34,7 @@ export async function GET(
       if (err.kind === "not_found") {
         return fail(404, "user_not_found", "GitHub user not found.", raw);
       }
+      console.warn(`card route github ${err.kind}: ${err.message}`);
       return fail(
         502,
         "github_unavailable",
