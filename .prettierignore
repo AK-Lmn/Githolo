@@ -1,0 +1,9 @@
+.next
+node_modules
+package-lock.json
+db/migrations
+coverage
+.agents
+.entire
+docs
+.superpowers

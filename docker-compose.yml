@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: githolo
+      POSTGRES_PASSWORD: githolo
+      POSTGRES_DB: githolo
+    ports:
+      - "5432:5432"
+    volumes:
+      - githolo-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U githolo -d githolo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://githolo:githolo@db:5432/githolo
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  githolo-db:
