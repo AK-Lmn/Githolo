@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { isValidUsername } from "@/lib/username";
 
@@ -10,14 +10,18 @@ export function SearchForm() {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const errorId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = value.trim();
-    if (!trimmed) {
-      setError("Enter a GitHub username.");
-    } else if (!isValidUsername(trimmed)) {
-      setError("That is not a valid GitHub username.");
+    if (!trimmed || !isValidUsername(trimmed)) {
+      setError(
+        trimmed
+          ? "That is not a valid GitHub username."
+          : "Enter a GitHub username.",
+      );
+      inputRef.current?.focus();
     } else {
       setError(null);
       router.push("/" + encodeURIComponent(trimmed));
@@ -28,6 +32,7 @@ export function SearchForm() {
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-2">
       <div className="flex gap-2">
         <input
+          ref={inputRef}
           type="text"
           name="username"
           value={value}

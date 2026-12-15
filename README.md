@@ -8,8 +8,8 @@ visits do not call GitHub again.
 
 ![The card page for a demo user](docs/screenshot.png)
 
-The screenshot uses mock data for a fictional demo user, served by the e2e
-mock server.
+The name and numbers in the screenshot are mock data from the e2e mock server.
+The avatar is GitHub's own account image.
 
 ## Stack
 
@@ -43,11 +43,11 @@ starts a database that matches `.env.example`.
 
 ### Environment variables
 
-| Name             | Required | Purpose                                                                                                                           |
-| ---------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`   | yes      | Postgres connection string.                                                                                                       |
-| `GITHUB_TOKEN`   | yes      | GitHub token. The streak uses the GraphQL API, which needs auth. A classic or fine-grained token with no scopes is enough.        |
-| `GITHUB_API_URL` | no       | Base URL for GitHub API calls. Defaults to `https://api.github.com`. The e2e tests set it to the mock server at `localhost:4010`. |
+| Name             | Required | Purpose                                                                                                                                                                          |
+| ---------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`   | yes      | Postgres connection string.                                                                                                                                                      |
+| `GITHUB_TOKEN`   | yes      | GitHub token. The streak uses the GraphQL API, which needs auth. A classic or fine-grained token with no scopes is enough.                                                       |
+| `GITHUB_API_URL` | no       | Tests only. Base URL for GitHub API calls, default `https://api.github.com`. `GITHUB_TOKEN` is sent to this host. The e2e tests point it at the mock server on `localhost:4010`. |
 
 ## Run
 
@@ -72,8 +72,10 @@ npm run test:e2e
 starts it on port 3100 next to a small mock of the GitHub API
 (`tests/e2e/mock-github.mjs`) and runs the Playwright smoke tests in Chromium.
 It needs Postgres with migrations applied. It reads `DATABASE_URL` from the
-environment and falls back to the local URL in `.env.example`. Install the
-browser once with `npx playwright install chromium`.
+environment and falls back to the local URL in `.env.example`. The run caches a
+row for the demo user `githolo-demo`; point `DATABASE_URL` at a separate
+database if you do not want it in your dev cache. Install the browser once with
+`npx playwright install chromium`.
 
 ## License
 

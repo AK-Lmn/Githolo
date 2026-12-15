@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -17,6 +21,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npx prettier --check .
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
@@ -24,6 +29,7 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16
@@ -39,7 +45,6 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      CI: true
       DATABASE_URL: postgres://githolo:githolo@localhost:5432/githolo
     steps:
       - uses: actions/checkout@v4

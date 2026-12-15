@@ -22,6 +22,11 @@ function submit(value: string) {
 }
 
 describe("SearchForm", () => {
+  it("moves focus to the input when the value is invalid", () => {
+    const input = submit("not valid!");
+    expect(input).toHaveFocus();
+  });
+
   it("pushes the trimmed username", () => {
     submit("  octocat ");
     expect(push).toHaveBeenCalledWith("/octocat");

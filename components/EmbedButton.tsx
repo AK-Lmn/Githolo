@@ -22,8 +22,15 @@ const ANNOUNCEMENT: Record<Status, string> = {
 export function EmbedButton({ url }: { url: string }) {
   const [status, setStatus] = useState<Status>("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const mounted = useRef(true);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      clearTimeout(timer.current);
+    };
+  }, []);
 
   async function copy() {
     let next: Status = "copied";
@@ -33,6 +40,7 @@ export function EmbedButton({ url }: { url: string }) {
     } catch {
       next = "failed";
     }
+    if (!mounted.current) return;
     clearTimeout(timer.current);
     setStatus(next);
     timer.current = setTimeout(() => setStatus("idle"), RESET_MS);

@@ -22,14 +22,14 @@ function decodeSegment(segment: string): string {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { username } = await params;
-  return { title: `@${decodeSegment(username)} | githolo` };
+  const name = normalizeUsername(decodeSegment((await params).username));
+  return { title: isValidUsername(name) ? `@${name} | githolo` : "githolo" };
 }
 
 export default async function CardPage({ params }: Props) {
   const username = decodeSegment((await params).username);
-  if (!isValidUsername(normalizeUsername(username))) notFound();
 
+  // getCardData rejects invalid names as not_found before touching the cache.
   let data: CardData;
   try {
     data = await getCardData(username);
