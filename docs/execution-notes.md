@@ -1,0 +1,44 @@
+# Execution notes: backend run (Tasks 1, 3, 4, 5, 6)
+
+Run date: 2026-12-15. Branch `claude/zealous-rubin-1g0iea`. Tasks 2 (Figma, manual), 7 and 8 are not started; they wait on design tokens.
+
+## Rulings made during execution
+
+1. Tailwind v4: tokens live in `app/globals.css` `@theme`, not `tailwind.config.ts` (create-next-app@15 default).
+2. Next.js pinned to 15.x (latest is 16) because the spec says 15.
+3. Streak is computed from the contribution calendar: start at the last day, step back one day if its count is 0, count consecutive days above 0. No injected clock.
+4. `GithubApi`, `CardStore`, `CacheDeps` and `drizzleStore` live in `lib/cache.ts`. `lib/db.ts` exports a lazy `getDb()` so imports never need `DATABASE_URL`.
+5. `profile_stats.username` is the primary key and a foreign key to `profiles` with `ON DELETE CASCADE`. Upserts write both tables in one transaction.
+6. GitHub mapping: GraphQL `NOT_FOUND` and search 422 map to `not_found`. Other GraphQL errors map to `upstream`.
+7. Language `percent` uses `Math.floor`, so the top 5 never sum above 100. Only the first 100 owned repos are counted.
+8. Route: unexpected errors return 500 `internal_error` with a generic message. Every error response sends `Cache-Control: no-store`. `details` echoes the raw username.
+9. `GITHUB_TOKEN` is required (GraphQL needs auth). GitHub failures other than not_found are logged with `console.warn`.
+10. `CardData` and `profiles` gained `login`, which is GitHub's casing for display. `username` stays the lowercase cache key. Migration `0000` was regenerated because nothing was deployed.
+11. The cache serves the stale row for any failure except `not_found`. A failed DB write still returns freshly fetched data. `fetchProfile` runs first, so typos cost one call and return 404 predictably.
+12. Organisation accounts currently return 404, because GraphQL `user()` does not resolve orgs. Kept as is.
+13. Docker was not available, so `docker-compose.yml` (including the `migrate` service) was only checked with `docker compose config`. Migrations were verified against a local Postgres 16.
+
+## Open follow-ups
+
+Before or during Task 7/8:
+- Component tests need jsdom: add a per-file `@vitest-environment jsdom` comment and a jest-dom setup file.
+- The language bar needs an "other" segment or rescaling, because floored top-5 percents can sum below 100.
+- Add `playwright-report`, `test-results` and `coverage` to the ESLint ignores. `test:e2e` exits non-zero until specs exist.
+- Replace the stock `app/page.tsx`.
+
+Before deploy (Vercel + Neon):
+- Tune `lib/db.ts` for Neon: pooled host, small `max`, `idle_timeout`, `connect_timeout`, and a `globalThis` cache.
+- Add a migration step to the deploy.
+- The 200 `Cache-Control` ignores row age, so a stale row can be pinned at the CDN for 6h. Consider `s-maxage = max(0, TTL - age)`.
+- CI: add `next build`, `permissions: contents: read`, `concurrency` and `format:check`.
+- Add a `drizzleStore` integration test that runs when `DATABASE_URL` is set, plus a Postgres service in CI.
+- Add `&sort=pushed` so the 100-repo sample favours recently active repos.
+- Document that the streak is capped at about 365 days.
+
+Small polish (optional):
+- Add a `Content-Type: application/json` header on the GraphQL POST.
+- Make the `GithubError.kind` switch exhaustive in the route.
+- Move `vi.restoreAllMocks` to `afterEach` in the route tests.
+- Declare `@next/env` explicitly in `package.json`.
+- `npm audit` reports 6 transitive vulnerabilities (drizzle-kit esbuild, the postcss copy bundled in next). No 15.x fix exists.
+- Commit sign-offs are under the agent identity. Squash-merge with `-s` if you want your own DCO line.
