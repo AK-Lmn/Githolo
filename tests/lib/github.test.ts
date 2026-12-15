@@ -221,3 +221,49 @@ describe("fetchContributionStreak", () => {
     ).rejects.toMatchObject({ kind: "upstream" });
   });
 });
+
+describe("GITHUB_API_URL", () => {
+  it("sends every request to the override when set", async () => {
+    vi.stubEnv("GITHUB_API_URL", "http://localhost:4010");
+    const urls: string[] = [];
+    const f = vi.fn<typeof fetch>(async (input, init) => {
+      urls.push(String(input));
+      if (init?.method === "POST") {
+        return new Response(JSON.stringify(calendar([1])));
+      }
+      return new Response(
+        JSON.stringify(
+          String(input).includes("/repos")
+            ? []
+            : String(input).includes("/search/")
+              ? { total_count: 0 }
+              : {
+                  login: "a",
+                  name: null,
+                  avatar_url: "",
+                  public_repos: 0,
+                  followers: 0,
+                },
+        ),
+      );
+    });
+
+    await fetchProfile("a", f);
+    await fetchMergedPrCount("a", f);
+    await fetchTopLanguages("a", f);
+    await fetchContributionStreak("a", f);
+
+    expect(urls).toHaveLength(4);
+    for (const url of urls) expect(url).toMatch(/^http:\/\/localhost:4010\//);
+    expect(urls[3]).toBe("http://localhost:4010/graphql");
+  });
+
+  it("defaults to api.github.com when unset", async () => {
+    vi.stubEnv("GITHUB_API_URL", "");
+    const f = fakeFetch({ total_count: 3 });
+    await fetchMergedPrCount("a", f);
+    expect(String(vi.mocked(f).mock.calls[0][0])).toMatch(
+      /^https:\/\/api\.github\.com\/search\/issues\?/,
+    );
+  });
+});

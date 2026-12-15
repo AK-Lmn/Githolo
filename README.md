@@ -1,15 +1,27 @@
 # githolo
 
-Turns a GitHub username into a shareable 3D tilt card.
+githolo turns a GitHub username into a card you can share. Enter a name and
+you get a page at `/{username}` with the avatar, public repo count, merged pull
+requests, followers, current contribution streak and top languages. The card
+tilts with the pointer. Results are cached in Postgres for 6 hours, so repeat
+visits do not call GitHub again.
+
+![The card page for a demo user](docs/screenshot.png)
+
+The screenshot uses mock data for a fictional demo user, served by the e2e
+mock server.
 
 ## Stack
 
 - Next.js 15 (App Router), React 19, TypeScript
 - Tailwind CSS v4, shadcn/ui
 - PostgreSQL 16 with Drizzle ORM
-- Vitest and Playwright for tests
+- Vitest, Testing Library and Playwright for tests
 
 ## Setup
+
+You need Node 22 and PostgreSQL 16. If you have Docker, `docker compose up -d db`
+starts a database that matches `.env.example`.
 
 1. Copy the env file and fill in values:
 
@@ -17,26 +29,30 @@ Turns a GitHub username into a shareable 3D tilt card.
    cp .env.example .env
    ```
 
-   `DATABASE_URL` points at Postgres. `GITHUB_TOKEN` is required: the contribution
-   streak uses the GraphQL API, which needs auth. A classic or fine-grained
-   token with no scopes is enough.
-
 2. Install dependencies:
 
    ```sh
    npm ci
    ```
 
-3. Start Postgres and apply migrations:
+3. Apply migrations:
 
    ```sh
-   docker compose up -d db
    npm run db:migrate
    ```
+
+### Environment variables
+
+| Name             | Required | Purpose                                                                                                                           |
+| ---------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`   | yes      | Postgres connection string.                                                                                                       |
+| `GITHUB_TOKEN`   | yes      | GitHub token. The streak uses the GraphQL API, which needs auth. A classic or fine-grained token with no scopes is enough.        |
+| `GITHUB_API_URL` | no       | Base URL for GitHub API calls. Defaults to `https://api.github.com`. The e2e tests set it to the mock server at `localhost:4010`. |
 
 ## Run
 
 ```sh
+npm run db:migrate
 npm run dev
 ```
 
@@ -51,6 +67,13 @@ npm run typecheck
 npm test
 npm run test:e2e
 ```
+
+`npm test` runs the unit and component tests. `npm run test:e2e` builds the app,
+starts it on port 3100 next to a small mock of the GitHub API
+(`tests/e2e/mock-github.mjs`) and runs the Playwright smoke tests in Chromium.
+It needs Postgres with migrations applied. It reads `DATABASE_URL` from the
+environment and falls back to the local URL in `.env.example`. Install the
+browser once with `npx playwright install chromium`.
 
 ## License
 

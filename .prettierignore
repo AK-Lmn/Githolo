@@ -7,3 +7,5 @@ coverage
 .entire
 docs
 .superpowers
+playwright-report
+test-results

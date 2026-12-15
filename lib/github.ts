@@ -1,6 +1,10 @@
 import type { TopLanguage } from "@/lib/types";
 
-const API = "https://api.github.com";
+// Read at call time so tests can point the client at a mock server.
+function apiBase(): string {
+  const base = process.env.GITHUB_API_URL || "https://api.github.com";
+  return base.replace(/\/+$/, "");
+}
 
 export type GithubErrorKind = "not_found" | "rate_limited" | "upstream";
 
@@ -69,7 +73,7 @@ export async function fetchProfile(
   followers: number;
 }> {
   const u = (await request(
-    `${API}/users/${encodeURIComponent(username)}`,
+    `${apiBase()}/users/${encodeURIComponent(username)}`,
     f,
   )) as {
     login: string;
@@ -92,7 +96,10 @@ export async function fetchMergedPrCount(
   f: typeof fetch = fetch,
 ): Promise<number> {
   const q = encodeURIComponent(`author:${username} type:pr is:merged`);
-  const body = (await request(`${API}/search/issues?q=${q}&per_page=1`, f)) as {
+  const body = (await request(
+    `${apiBase()}/search/issues?q=${q}&per_page=1`,
+    f,
+  )) as {
     total_count: number;
   };
   return body.total_count;
@@ -103,7 +110,7 @@ export async function fetchTopLanguages(
   f: typeof fetch = fetch,
 ): Promise<TopLanguage[]> {
   const repos = (await request(
-    `${API}/users/${encodeURIComponent(username)}/repos?per_page=100&type=owner`,
+    `${apiBase()}/users/${encodeURIComponent(username)}/repos?per_page=100&type=owner`,
     f,
   )) as { language: string | null; fork: boolean }[];
 
@@ -154,7 +161,7 @@ export async function fetchContributionStreak(
   username: string,
   f: typeof fetch = fetch,
 ): Promise<number> {
-  const body = (await request(`${API}/graphql`, f, {
+  const body = (await request(`${apiBase()}/graphql`, f, {
     method: "POST",
     body: JSON.stringify({
       query: STREAK_QUERY,

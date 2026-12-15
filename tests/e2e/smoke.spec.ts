@@ -1,0 +1,75 @@
+import { expect, test } from "@playwright/test";
+
+test("search submits and shows the card", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByRole("textbox", { name: "GitHub username" })
+    .fill("githolo-demo");
+  await page.getByRole("button", { name: "Generate" }).click();
+
+  await expect(page).toHaveURL(/\/githolo-demo$/);
+  await expect(
+    page.getByRole("heading", { name: "Githolo Demo" }),
+  ).toBeVisible();
+  await expect(page.getByText("Merged PRs")).toBeVisible();
+  await expect(page.getByText("37", { exact: true })).toBeVisible();
+});
+
+test("unknown user shows not-found page", async ({ page }) => {
+  await page.goto("/nobody-here-xyz");
+
+  await expect(page.getByText("404", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      name: "No GitHub user named @nobody-here-xyz",
+    }),
+  ).toBeVisible();
+  // loading.tsx makes the card route stream, so the 200 status is already
+  // sent when notFound() runs. Next.js marks the page noindex instead.
+  await expect(
+    page.locator('meta[name="robots"][content="noindex"]').first(),
+  ).toBeAttached();
+});
+
+test("invalid username in the form shows the inline error", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("textbox", { name: "GitHub username" })
+    .fill("not valid!");
+  await page.getByRole("button", { name: "Generate" }).click();
+
+  const input = page.getByRole("textbox", { name: "GitHub username" });
+  await expect(
+    page.getByText("That is not a valid GitHub username."),
+  ).toBeVisible();
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("copy button reports Copied", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/githolo-demo");
+
+  await page.getByRole("button", { name: "Copy link" }).click();
+
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toMatch(/\/githolo-demo$/);
+});
+
+test("card page has no horizontal overflow on a 390px viewport", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/githolo-demo");
+  await expect(
+    page.getByRole("heading", { name: "Githolo Demo" }),
+  ).toBeVisible();
+
+  const scrollWidth = await page.evaluate(
+    () => document.documentElement.scrollWidth,
+  );
+  expect(scrollWidth).toBeLessThanOrEqual(390);
+});
