@@ -1,0 +1,260 @@
+"use client";
+
+import Image from "next/image";
+import {
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type ComponentProps,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
+import { LanguageBar } from "@/components/LanguageBar";
+import { StatRow } from "@/components/StatRow";
+import { formatUpdated } from "@/lib/time";
+import type { CardData } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+const MAX_TILT_DEG = 12;
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
+const FOIL =
+  "conic-gradient(#ff6ec7, #ffd36e, #6effa8, #6ec8ff, #b06eff, #ff6ec7)";
+const SHEEN =
+  "linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.10) 45%, transparent 60%)";
+
+function subscribeReducedMotion(onChange: () => void) {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const query = window.matchMedia(REDUCED_MOTION);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function prefersReducedMotion() {
+  return (
+    typeof window.matchMedia === "function" &&
+    window.matchMedia(REDUCED_MOTION).matches
+  );
+}
+
+function usePrefersReducedMotion() {
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    prefersReducedMotion,
+    () => false,
+  );
+}
+
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+function clearTilt(card: HTMLElement, animate: boolean) {
+  card.style.transition = animate ? "transform 150ms ease-out" : "";
+  card.style.transform = "";
+  card.style.removeProperty("--px");
+  card.style.removeProperty("--py");
+}
+
+export function HoloCard({ data }: { data: CardData }) {
+  const cardRef = useRef<HTMLElement>(null);
+  const reducedMotion = usePrefersReducedMotion();
+  const displayName = data.name ?? data.login;
+
+  useEffect(() => {
+    if (reducedMotion && cardRef.current) clearTilt(cardRef.current, false);
+  }, [reducedMotion]);
+
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+    const card = cardRef.current;
+    if (!card || reducedMotion || event.pointerType === "touch") return;
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+
+    const px = clamp01((event.clientX - rect.left) / rect.width);
+    const py = clamp01((event.clientY - rect.top) / rect.height);
+    const rotateX = round2((0.5 - py) * 2 * MAX_TILT_DEG);
+    const rotateY = round2((px - 0.5) * 2 * MAX_TILT_DEG);
+
+    card.style.transition = "";
+    card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+    card.style.setProperty("--px", String(round2(px)));
+    card.style.setProperty("--py", String(round2(py)));
+  }
+
+  function handlePointerLeave() {
+    if (cardRef.current) clearTilt(cardRef.current, !reducedMotion);
+  }
+
+  return (
+    <div
+      className="w-fit max-w-full perspective-[1000px]"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+    >
+      <CardShell ref={cardRef}>
+        <header className="flex items-center gap-4">
+          <Image
+            src={data.avatarUrl}
+            alt=""
+            width={56}
+            height={56}
+            className="size-14 shrink-0 rounded-full bg-secondary"
+          />
+          <div className="flex min-w-0 flex-col">
+            <h2 className="truncate text-title font-semibold">{displayName}</h2>
+            <p className="truncate text-sm text-muted-foreground">
+              @{data.login}
+            </p>
+          </div>
+        </header>
+
+        <StatsGrid>
+          <StatRow label="Public repos" value={data.publicRepos} />
+          <StatRow label="Merged PRs" value={data.mergedPrs} />
+          <StatRow label="Followers" value={data.followers} />
+          <StatRow
+            label="Streak"
+            value={`${data.contributionStreak.toLocaleString("en-US")}d`}
+          />
+        </StatsGrid>
+
+        <LanguageBar languages={data.topLanguages} />
+
+        <CardFooter>
+          <time
+            dateTime={data.fetchedAt}
+            suppressHydrationWarning
+            className="font-mono text-2xs text-muted-foreground"
+          >
+            {formatUpdated(data.fetchedAt, Date.now())}
+          </time>
+        </CardFooter>
+      </CardShell>
+    </div>
+  );
+}
+
+export function HoloCardSkeleton() {
+  const shape =
+    "animate-pulse rounded-full bg-secondary motion-reduce:animate-none";
+
+  return (
+    <CardShell aria-busy="true">
+      <span className="sr-only">Loading card</span>
+      <div aria-hidden="true" className="contents">
+        <div className="flex items-center gap-4">
+          <div className={cn(shape, "size-14 shrink-0")} />
+          <div className="flex flex-col gap-2">
+            <div className={cn(shape, "h-4 w-[140px]")} />
+            <div className={cn(shape, "h-3 w-[90px]")} />
+          </div>
+        </div>
+
+        <StatsGrid className="[&_dd]:text-muted-foreground">
+          <StatRow label="Public repos" value="--" />
+          <StatRow label="Merged PRs" value="--" />
+          <StatRow label="Followers" value="--" />
+          <StatRow label="Streak" value="--" />
+        </StatsGrid>
+
+        <div className="flex flex-col">
+          <p className="text-xs text-muted-foreground">Top languages</p>
+          <div className="mt-2 h-2 w-full rounded-full bg-secondary" />
+          <div className="mt-3 flex flex-col gap-1.5">
+            <PillRow widths={[84, 64, 76]} className={shape} />
+            <PillRow widths={[92, 70]} className={shape} />
+          </div>
+        </div>
+
+        <CardFooter>
+          <span className="font-mono text-2xs text-muted-foreground">
+            fetching...
+          </span>
+        </CardFooter>
+      </div>
+    </CardShell>
+  );
+}
+
+function CardShell({
+  className,
+  children,
+  ...props
+}: ComponentProps<"article">) {
+  return (
+    <article
+      className={cn(
+        "relative isolate w-[360px] max-w-full overflow-hidden rounded-card border bg-card p-7 text-card-foreground",
+        className,
+      )}
+      {...props}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-[20%] z-0 opacity-[0.22] mix-blend-overlay blur-[30px]"
+        style={{ backgroundImage: FOIL }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0"
+        style={{
+          backgroundImage: SHEEN,
+          backgroundSize: "250% 250%",
+          backgroundPosition:
+            "calc(var(--px, 0.5) * 100%) calc(var(--py, 0.5) * 100%)",
+        }}
+      />
+      <div className="relative z-10 flex flex-col gap-6">{children}</div>
+    </article>
+  );
+}
+
+// 2x2 grid with 1px inner dividers between cells.
+function StatsGrid({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <dl
+      className={cn(
+        "grid grid-cols-2 rounded-panel border [&>div:nth-child(-n+2)]:border-b [&>div:nth-child(odd)]:border-r",
+        className,
+      )}
+    >
+      {children}
+    </dl>
+  );
+}
+
+function CardFooter({ children }: { children: ReactNode }) {
+  return (
+    <footer className="flex items-center justify-between border-t pt-4">
+      <span className="text-xs text-muted-foreground">githolo</span>
+      {children}
+    </footer>
+  );
+}
+
+function PillRow({
+  widths,
+  className,
+}: {
+  widths: number[];
+  className: string;
+}) {
+  return (
+    <div className="flex h-4 items-center gap-x-3.5">
+      {widths.map((width) => (
+        <div
+          key={width}
+          className={cn(className, "h-3")}
+          style={{ width: `${width}px` }}
+        />
+      ))}
+    </div>
+  );
+}
