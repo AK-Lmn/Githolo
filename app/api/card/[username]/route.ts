@@ -1,8 +1,7 @@
 import { getCardData } from "@/lib/cache";
+import { cardCacheControl } from "@/lib/cache-control";
 import { GithubError } from "@/lib/github";
 import { isValidUsername, normalizeUsername } from "@/lib/username";
-
-const OK_CACHE = "public, s-maxage=21600, stale-while-revalidate=86400";
 
 function fail(
   status: number,
@@ -28,7 +27,14 @@ export async function GET(
 
   try {
     const data = await getCardData(raw);
-    return Response.json({ data }, { headers: { "Cache-Control": OK_CACHE } });
+    return Response.json(
+      { data },
+      {
+        headers: {
+          "Cache-Control": cardCacheControl(data.fetchedAt, new Date()),
+        },
+      },
+    );
   } catch (err) {
     if (err instanceof GithubError) {
       if (err.kind === "not_found") {

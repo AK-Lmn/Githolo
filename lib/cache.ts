@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { profiles, profileStats } from "@/db/schema";
+import { CARD_TTL_MS } from "@/lib/cache-control";
 import { getDb } from "@/lib/db";
 import {
   GithubError,
@@ -11,7 +12,7 @@ import {
 import type { CardData } from "@/lib/types";
 import { isValidUsername, normalizeUsername } from "@/lib/username";
 
-export const CARD_TTL_MS = 21_600_000;
+export { CARD_TTL_MS };
 
 export type GithubApi = {
   fetchProfile: (username: string) => ReturnType<typeof fetchProfile>;

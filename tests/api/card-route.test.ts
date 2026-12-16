@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/card/[username]/route";
 import { getCardData } from "@/lib/cache";
 import { GithubError } from "@/lib/github";
@@ -31,8 +31,13 @@ beforeEach(() => {
   mockedGet.mockReset();
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("GET /api/card/[username]", () => {
   it("200 returns data envelope and cache header", async () => {
+    vi.useFakeTimers({ now: new Date(CARD.fetchedAt) });
     mockedGet.mockResolvedValue(CARD);
     const res = await call("octocat");
     expect(res.status).toBe(200);
@@ -40,6 +45,29 @@ describe("GET /api/card/[username]", () => {
       "public, s-maxage=21600, stale-while-revalidate=86400",
     );
     expect(await res.json()).toEqual({ data: CARD });
+  });
+
+  it("200 shortens s-maxage by the row's age", async () => {
+    vi.useFakeTimers({
+      now: new Date(new Date(CARD.fetchedAt).getTime() + 3_600_000),
+    });
+    mockedGet.mockResolvedValue(CARD);
+    const res = await call("octocat");
+    expect(res.headers.get("Cache-Control")).toBe(
+      "public, s-maxage=18000, stale-while-revalidate=86400",
+    );
+  });
+
+  it("200 with a stale row sends s-maxage=0", async () => {
+    vi.useFakeTimers({
+      now: new Date(new Date(CARD.fetchedAt).getTime() + 7 * 3_600_000),
+    });
+    mockedGet.mockResolvedValue(CARD);
+    const res = await call("octocat");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe(
+      "public, s-maxage=0, stale-while-revalidate=86400",
+    );
   });
 
   it("400 on invalid username without calling getCardData", async () => {
