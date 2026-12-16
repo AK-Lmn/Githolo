@@ -6,6 +6,9 @@ requests, followers, current contribution streak and top languages. The card
 tilts with the pointer. Results are cached in Postgres for 6 hours, so repeat
 visits do not call GitHub again.
 
+Live at <https://githolo.vercel.app>, for example
+<https://githolo.vercel.app/AK-Lmn>.
+
 ![The card page for a demo user](docs/screenshot.png)
 
 The name and numbers in the screenshot are mock data from the e2e mock server.

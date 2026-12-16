@@ -33,9 +33,9 @@ From the Task 7 review, for Task 8:
 - Five languages plus "Other" can wrap the legend to three rows (466px vs the 444px skeleton), a 22px shift when data arrives.
 
 Before deploy (Vercel + Neon):
-- Tune `lib/db.ts` for Neon: pooled host, small `max`, `idle_timeout`, `connect_timeout`, and a `globalThis` cache.
-- Add a migration step to the deploy.
-- The 200 `Cache-Control` ignores row age, so a stale row can be pinned at the CDN for 6h. Consider `s-maxage = max(0, TTL - age)`.
+- Done (2026-12-16): tune `lib/db.ts` for Neon: pooled host, small `max`, `idle_timeout`, `connect_timeout`, and a `globalThis` cache.
+- Done (2026-12-16): add a migration step to the deploy. `vercel-build` runs `npm run db:migrate && next build`.
+- Done (2026-12-16): the 200 `Cache-Control` ignored row age, so a stale row can be pinned at the CDN for 6h. It now sends `s-maxage = max(0, TTL - age)`, capped at the TTL.
 - CI: add `next build`, `permissions: contents: read`, `concurrency` and `format:check`.
 - Add a `drizzleStore` integration test that runs when `DATABASE_URL` is set, plus a Postgres service in CI.
 - Add `&sort=pushed` so the 100-repo sample favours recently active repos.
