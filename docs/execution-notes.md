@@ -39,6 +39,7 @@ Before deploy (Vercel + Neon):
 - CI: add `next build`, `permissions: contents: read`, `concurrency` and `format:check`.
 - Add a `drizzleStore` integration test that runs when `DATABASE_URL` is set, plus a Postgres service in CI.
 - Done (2026-12-17): count languages across every page of owned repos, capped at 5 pages, instead of the first 100. `&sort=pushed` was rejected: forks fill the most recently pushed page, so it shrank the AK-Lmn sample from 22 owned repos to 7.
+- Done (2026-12-17): removed the card page's `revalidate = 21600`. It never took effect: without `generateStaticParams` the route renders on every request (`no-store` in production), so the page already follows the row TTL. Enabling ISR was declined because it would add up to an hour of staleness on top.
 - Document that the streak is capped at about 365 days.
 
 Small polish (optional):

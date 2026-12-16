@@ -8,7 +8,8 @@ import { GithubError } from "@/lib/github";
 import type { CardData } from "@/lib/types";
 import { isValidUsername, normalizeUsername } from "@/lib/username";
 
-export const revalidate = 21600;
+// Rendered on every request (no generateStaticParams), so the page follows
+// the cached row's 6h TTL. getCardData does the caching.
 
 type Props = { params: Promise<{ username: string }> };
 
