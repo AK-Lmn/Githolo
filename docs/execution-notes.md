@@ -10,7 +10,7 @@ Run date: 2026-12-15. Branch `claude/zealous-rubin-1g0iea`. Tasks 2 (Figma, manu
 4. `GithubApi`, `CardStore`, `CacheDeps` and `drizzleStore` live in `lib/cache.ts`. `lib/db.ts` exports a lazy `getDb()` so imports never need `DATABASE_URL`.
 5. `profile_stats.username` is the primary key and a foreign key to `profiles` with `ON DELETE CASCADE`. Upserts write both tables in one transaction.
 6. GitHub mapping: GraphQL `NOT_FOUND` and search 422 map to `not_found`. Other GraphQL errors map to `upstream`.
-7. Language `percent` uses `Math.floor`, so the top 5 never sum above 100. Only the first 100 owned repos are counted.
+7. Language `percent` uses `Math.floor`, so the top 5 never sum above 100. Owned repos are read page by page through the `Link` header, up to 5 pages (500 repos).
 8. Route: unexpected errors return 500 `internal_error` with a generic message. Every error response sends `Cache-Control: no-store`. `details` echoes the raw username.
 9. `GITHUB_TOKEN` is required (GraphQL needs auth). GitHub failures other than not_found are logged with `console.warn`.
 10. `CardData` and `profiles` gained `login`, which is GitHub's casing for display. `username` stays the lowercase cache key. Migration `0000` was regenerated because nothing was deployed.
@@ -38,7 +38,7 @@ Before deploy (Vercel + Neon):
 - Done (2026-12-16): the 200 `Cache-Control` ignored row age, so a stale row can be pinned at the CDN for 6h. It now sends `s-maxage = max(0, TTL - age)`, capped at the TTL.
 - CI: add `next build`, `permissions: contents: read`, `concurrency` and `format:check`.
 - Add a `drizzleStore` integration test that runs when `DATABASE_URL` is set, plus a Postgres service in CI.
-- Add `&sort=pushed` so the 100-repo sample favours recently active repos.
+- Done (2026-12-17): count languages across every page of owned repos, capped at 5 pages, instead of the first 100. `&sort=pushed` was rejected: forks fill the most recently pushed page, so it shrank the AK-Lmn sample from 22 owned repos to 7.
 - Document that the streak is capped at about 365 days.
 
 Small polish (optional):

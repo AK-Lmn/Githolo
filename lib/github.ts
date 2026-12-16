@@ -35,11 +35,11 @@ function kindForStatus(status: number): GithubErrorKind {
   return "upstream";
 }
 
-async function request(
+async function send(
   url: string,
   f: typeof fetch,
   init: { method?: string; body?: string } = {},
-): Promise<unknown> {
+): Promise<{ body: unknown; res: Response }> {
   let res: Response;
   try {
     res = await f(url, { ...init, headers: headers() });
@@ -56,10 +56,27 @@ async function request(
     );
   }
   try {
-    return await res.json();
+    return { body: await res.json(), res };
   } catch {
     throw new GithubError("upstream", "GitHub returned invalid JSON");
   }
+}
+
+async function request(
+  url: string,
+  f: typeof fetch,
+  init: { method?: string; body?: string } = {},
+): Promise<unknown> {
+  return (await send(url, f, init)).body;
+}
+
+// The rel="next" URL from a Link header, only if it stays on the API host,
+// so the token is never sent anywhere else.
+function nextLink(res: Response): string | null {
+  const link = res.headers.get("Link");
+  const m = link ? /<([^>]+)>\s*;\s*rel="next"/.exec(link) : null;
+  if (!m) return null;
+  return m[1].startsWith(`${apiBase()}/`) ? m[1] : null;
 }
 
 export async function fetchProfile(
@@ -105,14 +122,21 @@ export async function fetchMergedPrCount(
   return body.total_count;
 }
 
+// 5 pages of 100 covers almost every account in at most 5 calls.
+const MAX_REPO_PAGES = 5;
+
 export async function fetchTopLanguages(
   username: string,
   f: typeof fetch = fetch,
 ): Promise<TopLanguage[]> {
-  const repos = (await request(
-    `${apiBase()}/users/${encodeURIComponent(username)}/repos?per_page=100&type=owner`,
-    f,
-  )) as { language: string | null; fork: boolean }[];
+  const repos: { language: string | null; fork: boolean }[] = [];
+  let url: string | null =
+    `${apiBase()}/users/${encodeURIComponent(username)}/repos?per_page=100&type=owner`;
+  for (let page = 0; url && page < MAX_REPO_PAGES; page++) {
+    const { body, res } = await send(url, f);
+    repos.push(...(body as typeof repos));
+    url = nextLink(res);
+  }
 
   const counts = new Map<string, number>();
   let total = 0;

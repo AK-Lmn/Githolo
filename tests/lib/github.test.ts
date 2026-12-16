@@ -158,6 +158,62 @@ describe("fetchTopLanguages", () => {
     expect(url.searchParams.get("type")).toBe("owner");
   });
 
+  it("follows Link rel=next and counts every page", async () => {
+    const base = "https://api.github.com/user/1/repos?per_page=100&type=owner";
+    const pages = [
+      [
+        { language: "TypeScript", fork: false },
+        { language: "Go", fork: true },
+      ],
+      [{ language: "TypeScript", fork: false }],
+      [{ language: "Python", fork: false }],
+    ];
+    const f = vi.fn<typeof fetch>(async (input) => {
+      const page = Number(new URL(String(input)).searchParams.get("page") ?? 1);
+      const headers: Record<string, string> = {};
+      if (page < pages.length) {
+        headers.Link = `<${base}&page=${page + 1}>; rel="next", <${base}&page=${pages.length}>; rel="last"`;
+      }
+      return new Response(JSON.stringify(pages[page - 1]), { headers });
+    });
+    const out = await fetchTopLanguages("octocat", f);
+    expect(f).toHaveBeenCalledTimes(3);
+    expect(out).toEqual([
+      { name: "TypeScript", repoCount: 2, percent: 66 },
+      { name: "Python", repoCount: 1, percent: 33 },
+    ]);
+  });
+
+  it("stops after 5 pages even if GitHub reports more", async () => {
+    const base = "https://api.github.com/user/1/repos?per_page=100&type=owner";
+    const f = vi.fn<typeof fetch>(async (input) => {
+      const page = Number(new URL(String(input)).searchParams.get("page") ?? 1);
+      return new Response(
+        JSON.stringify([{ language: "TypeScript", fork: false }]),
+        { headers: { Link: `<${base}&page=${page + 1}>; rel="next"` } },
+      );
+    });
+    const out = await fetchTopLanguages("octocat", f);
+    expect(f).toHaveBeenCalledTimes(5);
+    expect(out).toEqual([{ name: "TypeScript", repoCount: 5, percent: 100 }]);
+  });
+
+  it("does not follow a next link to another host", async () => {
+    const f = vi.fn<typeof fetch>(
+      async () =>
+        new Response(
+          JSON.stringify([{ language: "TypeScript", fork: false }]),
+          {
+            headers: {
+              Link: '<https://evil.example/repos?page=2>; rel="next"',
+            },
+          },
+        ),
+    );
+    await fetchTopLanguages("octocat", f);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
   it("fetchTopLanguages returns [] when no repos", async () => {
     await expect(fetchTopLanguages("octocat", fakeFetch([]))).resolves.toEqual(
       [],
