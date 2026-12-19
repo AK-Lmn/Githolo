@@ -3,11 +3,10 @@ import { notFound } from "next/navigation";
 import { HoloCard } from "@/components/HoloCard";
 import { NewSearchLink } from "@/components/NewSearchLink";
 import { ShareMenu } from "@/components/ShareMenu";
-import { getCardData } from "@/lib/cache";
-import { cardMetadata } from "@/lib/card-metadata";
+import { loadCardMetadata } from "@/lib/card-metadata";
 import { GithubError } from "@/lib/github";
 import type { CardData } from "@/lib/types";
-import { requestGithub } from "@/lib/request-github";
+import { requestCardData } from "@/lib/request-card";
 import { decodeSegment } from "@/lib/username";
 
 // Rendered on every request (no generateStaticParams), so the page follows
@@ -16,7 +15,10 @@ import { decodeSegment } from "@/lib/username";
 type Props = { params: Promise<{ username: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return cardMetadata(decodeSegment((await params).username));
+  return loadCardMetadata(
+    decodeSegment((await params).username),
+    requestCardData,
+  );
 }
 
 export default async function CardPage({ params }: Props) {
@@ -26,7 +28,7 @@ export default async function CardPage({ params }: Props) {
   // here if an account was deleted after its row was cached.
   let data: CardData;
   try {
-    data = await getCardData(username, { github: requestGithub });
+    data = await requestCardData(username);
   } catch (err) {
     if (err instanceof GithubError && err.kind === "not_found") notFound();
     throw err;
