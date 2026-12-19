@@ -64,6 +64,18 @@ describe("ShareMenu", () => {
     ]);
   });
 
+  it("loads the menu on first click and moves focus into it", async () => {
+    render(<ShareMenu login="octocat" />);
+    expect(trigger()).toHaveAttribute("aria-haspopup", "menu");
+    expect(screen.queryByRole("menu")).toBeNull();
+
+    const menu = await openMenu();
+
+    await vi.waitFor(() =>
+      expect(menu).toContainElement(document.activeElement as HTMLElement),
+    );
+  });
+
   it("links to the X and LinkedIn share pages in a new tab", async () => {
     render(<ShareMenu login="octocat" />);
     await openMenu();
