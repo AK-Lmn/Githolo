@@ -8,3 +8,12 @@ export function isValidUsername(input: string): boolean {
 export function normalizeUsername(input: string): string {
   return input.trim().toLowerCase();
 }
+
+// Next.js passes the route segment still percent-encoded.
+export function decodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}

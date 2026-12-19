@@ -86,18 +86,48 @@ export const drizzleStore: CardStore = {
   },
 };
 
+const defaultGithub: GithubApi = {
+  fetchProfile,
+  fetchMergedPrCount,
+  fetchTopLanguages,
+  fetchContributionStreak,
+};
+
+// Decides whether the card page should 404 before it starts streaming.
+// Any cached row, even a stale one, counts as an existing user and costs no
+// GitHub call. Without a row it does the one profile lookup. Only not_found
+// is thrown: other failures fall through so getCardData can serve a stale
+// row or the error page as before.
+export async function assertUserExists(
+  username: string,
+  deps: Partial<CacheDeps> = {},
+): Promise<void> {
+  const store = deps.store ?? drizzleStore;
+  const github = deps.github ?? defaultGithub;
+
+  const name = normalizeUsername(username);
+  if (!isValidUsername(name)) {
+    throw new GithubError("not_found", "Invalid username");
+  }
+  try {
+    if (await store.get(name)) return;
+  } catch {
+    // The database is down; ask GitHub instead.
+  }
+  try {
+    await github.fetchProfile(name);
+  } catch (err) {
+    if (err instanceof GithubError && err.kind === "not_found") throw err;
+  }
+}
+
 export async function getCardData(
   username: string,
   deps: Partial<CacheDeps> = {},
 ): Promise<CardData> {
   const now = deps.now ?? (() => new Date());
   const store = deps.store ?? drizzleStore;
-  const github: GithubApi = deps.github ?? {
-    fetchProfile,
-    fetchMergedPrCount,
-    fetchTopLanguages,
-    fetchContributionStreak,
-  };
+  const github: GithubApi = deps.github ?? defaultGithub;
 
   const name = normalizeUsername(username);
   if (!isValidUsername(name)) {

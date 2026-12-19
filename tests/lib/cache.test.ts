@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CARD_TTL_MS,
+  assertUserExists,
   getCardData,
   type CacheDeps,
   type CardStore,
@@ -269,5 +270,78 @@ describe("getCardData", () => {
     ).rejects.toMatchObject({ kind: "not_found" });
     expect(store.get).not.toHaveBeenCalled();
     expect(github.fetchProfile).not.toHaveBeenCalled();
+  });
+});
+
+describe("assertUserExists", () => {
+  it("rejects an invalid name as not_found without any lookup", async () => {
+    const { store } = memoryStore();
+    const github = fakeGithub();
+    await expect(
+      assertUserExists("not valid!", deps(store, github)),
+    ).rejects.toMatchObject({ kind: "not_found" });
+    expect(store.get).not.toHaveBeenCalled();
+    expect(github.fetchProfile).not.toHaveBeenCalled();
+  });
+
+  it("passes on any cached row, even a stale one, without calling GitHub", async () => {
+    const stale = row({
+      fetchedAt: new Date(NOW.getTime() - CARD_TTL_MS * 2).toISOString(),
+    });
+    const { store } = memoryStore([stale]);
+    const github = fakeGithub();
+    await expect(
+      assertUserExists("OctoCat", deps(store, github)),
+    ).resolves.toBeUndefined();
+    expect(store.get).toHaveBeenCalledWith("octocat");
+    expect(github.fetchProfile).not.toHaveBeenCalled();
+  });
+
+  it("checks the profile when nothing is cached", async () => {
+    const { store } = memoryStore();
+    const github = fakeGithub();
+    await expect(
+      assertUserExists("octocat", deps(store, github)),
+    ).resolves.toBeUndefined();
+    expect(github.fetchProfile).toHaveBeenCalledWith("octocat");
+    expect(github.fetchMergedPrCount).not.toHaveBeenCalled();
+  });
+
+  it("rethrows not_found from GitHub", async () => {
+    const { store } = memoryStore();
+    const github = fakeGithub({
+      fetchProfile: vi.fn(async () => {
+        throw new GithubError("not_found", "nope");
+      }),
+    });
+    await expect(
+      assertUserExists("ghost", deps(store, github)),
+    ).rejects.toMatchObject({ kind: "not_found" });
+  });
+
+  it("lets other GitHub failures through to the page", async () => {
+    const { store } = memoryStore();
+    const github = fakeGithub({
+      fetchProfile: vi.fn(async () => {
+        throw new GithubError("rate_limited", "slow down");
+      }),
+    });
+    await expect(
+      assertUserExists("octocat", deps(store, github)),
+    ).resolves.toBeUndefined();
+  });
+
+  it("lets a store failure through to the page", async () => {
+    const store: CardStore = {
+      get: vi.fn(async () => {
+        throw new Error("db down");
+      }),
+      upsert: vi.fn(),
+    };
+    const github = fakeGithub();
+    await expect(
+      assertUserExists("octocat", deps(store, github)),
+    ).resolves.toBeUndefined();
+    expect(github.fetchProfile).toHaveBeenCalledWith("octocat");
   });
 });

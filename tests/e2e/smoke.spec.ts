@@ -15,8 +15,9 @@ test("search submits and shows the card", async ({ page }) => {
   await expect(page.getByText("37", { exact: true })).toBeVisible();
 });
 
-test("unknown user shows not-found page", async ({ page }) => {
-  await page.goto("/nobody-here-xyz");
+test("unknown user shows not-found page with a 404", async ({ page }) => {
+  const res = await page.goto("/nobody-here-xyz");
+  expect(res?.status()).toBe(404);
 
   await expect(page.getByText("404", { exact: true })).toBeVisible();
   await expect(
@@ -24,8 +25,6 @@ test("unknown user shows not-found page", async ({ page }) => {
       name: "No GitHub user named @nobody-here-xyz",
     }),
   ).toBeVisible();
-  // loading.tsx makes the card route stream, so the 200 status is already
-  // sent when notFound() runs. Next.js marks the page noindex instead.
   await expect(
     page.locator('meta[name="robots"][content="noindex"]').first(),
   ).toBeAttached();

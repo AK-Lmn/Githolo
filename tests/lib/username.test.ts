@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { isValidUsername, normalizeUsername } from "@/lib/username";
+import {
+  decodeSegment,
+  isValidUsername,
+  normalizeUsername,
+} from "@/lib/username";
 
 describe("isValidUsername", () => {
   it("accepts a hyphenated lowercase login", () => {
@@ -50,5 +54,15 @@ describe("isValidUsername", () => {
 describe("normalizeUsername", () => {
   it("trims and lowercases", () => {
     expect(normalizeUsername("  AK-Lmn ")).toBe("ak-lmn");
+  });
+});
+
+describe("decodeSegment", () => {
+  it("decodes percent-encoding", () => {
+    expect(decodeSegment("%40octo")).toBe("@octo");
+  });
+
+  it("returns malformed input unchanged", () => {
+    expect(decodeSegment("%E0%A4%A")).toBe("%E0%A4%A");
   });
 });
