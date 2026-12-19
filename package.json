@@ -54,5 +54,10 @@
     "esbuild@0.28.2": true,
     "esbuild@0.25.12": true,
     "esbuild@0.18.20": true
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.35"
+    }
   }
 }
