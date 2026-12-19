@@ -42,6 +42,8 @@ Before deploy (Vercel + Neon):
 - Done (2026-12-17): removed the card page's `revalidate = 21600`. It never took effect: without `generateStaticParams` the route renders on every request (`no-store` in production), so the page already follows the row TTL. Enabling ISR was declined because it would add up to an hour of staleness on top.
 - Document that the streak is capped at about 365 days.
 
+- Done (2026-12-19): only `main` deploys. `vercel.json` sets `git.deploymentEnabled` to `"**": false, "main": true`, so branches no longer get preview deployments. Previews shared the production database, so their migrations and cache writes reached production (two org rows broke the old production page). Per-preview Neon branches were offered and declined.
+
 Small polish (optional):
 - Add a `Content-Type: application/json` header on the GraphQL POST.
 - Make the `GithubError.kind` switch exhaustive in the route.
