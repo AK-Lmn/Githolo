@@ -1,7 +1,7 @@
 import { languageColor } from "@/lib/language-colors";
 import type { TopLanguage } from "@/lib/types";
 
-type Segment = {
+export type Segment = {
   name: string;
   percent: number;
   color: string;
@@ -9,7 +9,7 @@ type Segment = {
 
 // Percents arrive floored, so they can sum below 100, and a small language can
 // floor to 0. Both go into "Other".
-function toSegments(languages: TopLanguage[]): Segment[] {
+export function toSegments(languages: TopLanguage[]): Segment[] {
   const shown = languages.filter((language) => language.percent > 0);
   const segments = shown.map((language) => ({
     name: language.name,

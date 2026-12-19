@@ -59,15 +59,47 @@ test("invalid username in the form shows the inline error", async ({
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("copy button reports Copied", async ({ page, context }) => {
+test("share menu copies the card link", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/githolo-demo");
 
-  await page.getByRole("button", { name: "Copy link" }).click();
+  await page.getByRole("button", { name: "Share" }).click();
+  await page.getByRole("menuitem", { name: "Copy link" }).click();
 
-  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toMatch(/\/githolo-demo$/);
+});
+
+test("share menu downloads the card image", async ({ page }) => {
+  await page.goto("/githolo-demo");
+
+  await page.getByRole("button", { name: "Share" }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("menuitem", { name: "Download image" }).click(),
+  ]);
+
+  expect(download.suggestedFilename()).toBe("githolo-githolo-demo.png");
+});
+
+test("card page carries a link preview image", async ({ page, request }) => {
+  await page.goto("/githolo-demo");
+
+  const image = await page
+    .locator('meta[property="og:image"]')
+    .getAttribute("content");
+  expect(image).toMatch(
+    /^http:\/\/localhost:\d+\/api\/card\/githolo-demo\/image$/,
+  );
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+    "content",
+    "summary_large_image",
+  );
+
+  const res = await request.get(new URL(image!).pathname);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toBe("image/png");
 });
 
 test("card page has no horizontal overflow on a 390px viewport", async ({

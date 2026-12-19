@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import {
+  cardImagePath,
+  linkedinShareUrl,
+  shareText,
+  xShareUrl,
+} from "@/lib/share";
+
+const CARD_URL = "https://githolo.vercel.app/octocat";
+
+describe("shareText", () => {
+  it("names the account by its login", () => {
+    expect(shareText("octocat")).toBe("@octocat on githolo");
+  });
+});
+
+describe("xShareUrl", () => {
+  it("opens the X compose intent with the text and card URL", () => {
+    const url = new URL(xShareUrl(CARD_URL, "octocat"));
+    expect(url.origin + url.pathname).toBe("https://x.com/intent/post");
+    expect(url.searchParams.get("text")).toBe("@octocat on githolo");
+    expect(url.searchParams.get("url")).toBe(CARD_URL);
+  });
+});
+
+describe("linkedinShareUrl", () => {
+  it("opens LinkedIn's share-offsite page with the card URL", () => {
+    const url = new URL(linkedinShareUrl(CARD_URL));
+    expect(url.origin + url.pathname).toBe(
+      "https://www.linkedin.com/sharing/share-offsite/",
+    );
+    expect(url.searchParams.get("url")).toBe(CARD_URL);
+  });
+});
+
+describe("cardImagePath", () => {
+  it("points at the image route for the login", () => {
+    expect(cardImagePath("octocat")).toBe("/api/card/octocat/image");
+  });
+
+  it("asks for an attachment when downloading", () => {
+    expect(cardImagePath("octocat", { download: true })).toBe(
+      "/api/card/octocat/image?download=1",
+    );
+  });
+
+  it("encodes the login", () => {
+    expect(cardImagePath("a b")).toBe("/api/card/a%20b/image");
+  });
+});

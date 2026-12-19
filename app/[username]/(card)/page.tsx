@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { EmbedButton } from "@/components/EmbedButton";
 import { HoloCard } from "@/components/HoloCard";
 import { NewSearchLink } from "@/components/NewSearchLink";
+import { ShareMenu } from "@/components/ShareMenu";
 import { getCardData } from "@/lib/cache";
+import { cardMetadata } from "@/lib/card-metadata";
 import { GithubError } from "@/lib/github";
 import type { CardData } from "@/lib/types";
 import { requestGithub } from "@/lib/request-github";
-import {
-  decodeSegment,
-  isValidUsername,
-  normalizeUsername,
-} from "@/lib/username";
+import { decodeSegment } from "@/lib/username";
 
 // Rendered on every request (no generateStaticParams), so the page follows
 // the cached row's 6h TTL. getCardData does the caching.
@@ -19,8 +16,7 @@ import {
 type Props = { params: Promise<{ username: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const name = normalizeUsername(decodeSegment((await params).username));
-  return { title: isValidUsername(name) ? `@${name} | githolo` : "githolo" };
+  return cardMetadata(decodeSegment((await params).username));
 }
 
 export default async function CardPage({ params }: Props) {
@@ -41,7 +37,7 @@ export default async function CardPage({ params }: Props) {
       <h1 className="sr-only">GitHub card for @{data.login}</h1>
       <HoloCard data={data} />
       <div className="flex gap-2">
-        <EmbedButton url={"/" + data.login} />
+        <ShareMenu login={data.login} />
         <NewSearchLink />
       </div>
     </div>

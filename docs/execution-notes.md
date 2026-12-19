@@ -44,6 +44,8 @@ Before deploy (Vercel + Neon):
 
 - Done (2026-12-19): only `main` deploys. `vercel.json` sets `git.deploymentEnabled` to `"**": false, "main": true`, so branches no longer get preview deployments. Previews shared the production database, so their migrations and cache writes reached production (two org rows broke the old production page). Per-preview Neon branches were offered and declined.
 
+- Done (2026-12-19): sharing. The card page's "Copy link" button is now a Share menu with Copy link, Post on X, Post on LinkedIn, Download image, and "Share via…" where the browser has a native share sheet. `GET /api/card/{username}/image` renders a 1200x630 PNG of the card with next/og (`?download=1` adds an attachment header), and the card page uses it as its Open Graph and Twitter image. The route fetches avatars only from avatars.githubusercontent.com. Geist TTFs from the `geist` package (OFL, licence in `assets/fonts/OFL.txt`) are traced into the route through `outputFileTracingIncludes`. The menu adds about 50 kB to the card page's first-load JS.
+
 Small polish (optional):
 - Add a `Content-Type: application/json` header on the GraphQL POST.
 - Make the `GithubError.kind` switch exhaustive in the route.
