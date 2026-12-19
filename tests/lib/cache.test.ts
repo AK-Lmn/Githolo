@@ -23,6 +23,7 @@ function row(over: Partial<CardData> = {}): CardData {
     mergedPrs: 3,
     topLanguages: [{ name: "TypeScript", repoCount: 5, percent: 100 }],
     contributionStreak: 4,
+    isOrg: false,
     fetchedAt: new Date(NOW.getTime() - 60_000).toISOString(),
     ...over,
   };
@@ -47,6 +48,7 @@ function fakeGithub(over: Partial<GithubApi> = {}): GithubApi {
       avatarUrl: "https://example.com/a.png",
       publicRepos: 20,
       followers: 99,
+      isOrg: false,
     })),
     fetchMergedPrCount: vi.fn(async () => 7),
     fetchTopLanguages: vi.fn(async () => [
@@ -66,6 +68,37 @@ afterEach(() => {
 });
 
 describe("getCardData", () => {
+  it("skips PR and streak lookups for organisations and stores nulls", async () => {
+    const { store, rows } = memoryStore();
+    const github = fakeGithub({
+      fetchProfile: vi.fn(async () => ({
+        login: "vercel",
+        name: "Vercel",
+        avatarUrl: "https://example.com/v.png",
+        publicRepos: 248,
+        followers: 32785,
+        isOrg: true,
+      })),
+    });
+    const out = await getCardData("vercel", deps(store, github));
+    expect(out.isOrg).toBe(true);
+    expect(out.mergedPrs).toBeNull();
+    expect(out.contributionStreak).toBeNull();
+    expect(out.topLanguages).toEqual([
+      { name: "Go", repoCount: 2, percent: 100 },
+    ]);
+    expect(github.fetchMergedPrCount).not.toHaveBeenCalled();
+    expect(github.fetchContributionStreak).not.toHaveBeenCalled();
+    expect(rows.get("vercel")).toEqual(out);
+  });
+
+  it("sets isOrg false for user accounts", async () => {
+    const { store } = memoryStore();
+    const out = await getCardData("octocat", deps(store, fakeGithub()));
+    expect(out.isOrg).toBe(false);
+    expect(out.mergedPrs).toBe(7);
+  });
+
   it("returns cached row without calling github when fresh", async () => {
     const cached = row();
     const { store } = memoryStore([cached]);
@@ -194,6 +227,7 @@ describe("getCardData", () => {
         avatarUrl: "https://example.com/a.png",
         publicRepos: 1,
         followers: 2,
+        isOrg: false,
       })),
     });
     const out = await getCardData("AK-Lmn", deps(store, github));

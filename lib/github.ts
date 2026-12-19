@@ -88,6 +88,7 @@ export async function fetchProfile(
   avatarUrl: string;
   publicRepos: number;
   followers: number;
+  isOrg: boolean;
 }> {
   const u = (await request(
     `${apiBase()}/users/${encodeURIComponent(username)}`,
@@ -98,6 +99,7 @@ export async function fetchProfile(
     avatar_url: string;
     public_repos: number;
     followers: number;
+    type?: string;
   };
   return {
     login: u.login,
@@ -105,6 +107,7 @@ export async function fetchProfile(
     avatarUrl: u.avatar_url,
     publicRepos: u.public_repos,
     followers: u.followers,
+    isOrg: u.type === "Organization",
   };
 }
 

@@ -1,6 +1,7 @@
 // A tiny stand-in for the GitHub API, used by the e2e tests.
 // It answers the endpoints lib/github.ts calls for one fictional user,
-// githolo-demo, and responds like GitHub does for anyone else.
+// githolo-demo, and one fictional organisation, githolo-org, and responds
+// like GitHub does for anyone else.
 import { createServer } from "node:http";
 
 const PORT = Number(process.env.MOCK_GITHUB_PORT ?? 4010);
@@ -13,6 +14,21 @@ const profile = {
   public_repos: 24,
   followers: 128,
 };
+
+const ORG_LOGIN = "githolo-org";
+const orgProfile = {
+  login: ORG_LOGIN,
+  name: "Githolo Org",
+  avatar_url: "https://avatars.githubusercontent.com/u/9919?v=4",
+  public_repos: 3,
+  followers: 512,
+  type: "Organization",
+};
+const orgRepos = [
+  { name: "org-repo-1", language: "Go", fork: false },
+  { name: "org-repo-2", language: "Go", fork: false },
+  { name: "org-repo-3", language: "Rust", fork: false },
+];
 
 const repoLanguages = [
   ...Array(8).fill("TypeScript"),
@@ -53,6 +69,7 @@ const calendar = {
 };
 
 const isDemo = (name) => name.toLowerCase() === LOGIN;
+const isOrg = (name) => name.toLowerCase() === ORG_LOGIN;
 
 function send(res, status, body) {
   res.writeHead(status, { "Content-Type": "application/json" });
@@ -102,12 +119,14 @@ async function handle(req, res) {
   const repoMatch = /^\/users\/([^/]+)\/repos$/.exec(path);
   if (repoMatch) {
     const name = decodeURIComponent(repoMatch[1]);
+    if (isOrg(name)) return send(res, 200, orgRepos);
     return isDemo(name) ? send(res, 200, repos) : send(res, 404, notFound);
   }
 
   const userMatch = /^\/users\/([^/]+)$/.exec(path);
   if (userMatch) {
     const name = decodeURIComponent(userMatch[1]);
+    if (isOrg(name)) return send(res, 200, orgProfile);
     return isDemo(name) ? send(res, 200, profile) : send(res, 404, notFound);
   }
 

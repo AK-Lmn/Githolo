@@ -11,8 +11,10 @@ export type CardData = {
   avatarUrl: string;
   publicRepos: number;
   followers: number;
-  mergedPrs: number;
+  // null for organisations, which author no PRs and have no calendar.
+  mergedPrs: number | null;
   topLanguages: TopLanguage[];
-  contributionStreak: number;
+  contributionStreak: number | null;
+  isOrg: boolean;
   fetchedAt: string;
 };

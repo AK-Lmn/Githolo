@@ -15,7 +15,7 @@ Run date: 2026-12-15. Branch `claude/zealous-rubin-1g0iea`. Tasks 2 (Figma, manu
 9. `GITHUB_TOKEN` is required (GraphQL needs auth). GitHub failures other than not_found are logged with `console.warn`.
 10. `CardData` and `profiles` gained `login`, which is GitHub's casing for display. `username` stays the lowercase cache key. Migration `0000` was regenerated because nothing was deployed.
 11. The cache serves the stale row for any failure except `not_found`. A failed DB write still returns freshly fetched data. `fetchProfile` runs first, so typos cost one call and return 404 predictably.
-12. Organisation accounts currently return 404, because GraphQL `user()` does not resolve orgs. Kept as is.
+12. Organisation accounts return 404, because GraphQL `user()` does not resolve orgs. Changed 2026-12-19: the REST profile's `type` marks orgs, the PR search and streak lookups are skipped for them, `mergedPrs` and `contributionStreak` are stored as null (migration `0001`), and the card shows an Organization label with repos, followers and languages only.
 13. Docker was not available, so `docker-compose.yml` (including the `migrate` service) was only checked with `docker compose config`. Migrations were verified against a local Postgres 16.
 
 ## Open follow-ups

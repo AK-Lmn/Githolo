@@ -19,7 +19,18 @@ const data: CardData = {
     { name: "Python", repoCount: 10, percent: 50 },
   ],
   contributionStreak: 12,
+  isOrg: false,
   fetchedAt: new Date().toISOString(),
+};
+
+const org: CardData = {
+  ...data,
+  username: "vercel",
+  login: "vercel",
+  name: "Vercel",
+  mergedPrs: null,
+  contributionStreak: null,
+  isOrg: true,
 };
 
 const rect = {
@@ -75,6 +86,21 @@ describe("HoloCard", () => {
     expect(statValue("Merged PRs")).toHaveTextContent("5,678");
     expect(statValue("Followers")).toHaveTextContent("1,234");
     expect(statValue("Streak")).toHaveTextContent("12d");
+  });
+
+  it("labels user cards as nothing extra", () => {
+    render(<HoloCard data={data} />);
+    expect(screen.queryByText("Organization")).not.toBeInTheDocument();
+  });
+
+  it("shows an organisation without merged PRs or streak", () => {
+    render(<HoloCard data={org} />);
+    expect(screen.getByText("Vercel")).toBeInTheDocument();
+    expect(screen.getByText("Organization")).toBeInTheDocument();
+    expect(statValue("Public repos")).toHaveTextContent("42");
+    expect(statValue("Followers")).toHaveTextContent("1,234");
+    expect(screen.queryByText("Merged PRs")).not.toBeInTheDocument();
+    expect(screen.queryByText("Streak")).not.toBeInTheDocument();
   });
 
   it("falls back to login when name is null", () => {

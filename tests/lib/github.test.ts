@@ -53,10 +53,26 @@ describe("fetchProfile", () => {
       avatarUrl: "https://a/1.png",
       publicRepos: 8,
       followers: 42,
+      isOrg: false,
     });
     expect(String(vi.mocked(f).mock.calls[0][0])).toBe(
       "https://api.github.com/users/octocat",
     );
+  });
+
+  it("fetchProfile marks organisation accounts", async () => {
+    const f = fakeFetch({
+      login: "vercel",
+      name: "Vercel",
+      avatar_url: "https://a/2.png",
+      public_repos: 248,
+      followers: 32785,
+      type: "Organization",
+    });
+    await expect(fetchProfile("vercel", f)).resolves.toMatchObject({
+      login: "vercel",
+      isOrg: true,
+    });
   });
 
   it("fetchProfile 404 throws not_found", async () => {

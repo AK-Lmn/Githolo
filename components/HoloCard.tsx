@@ -110,18 +110,28 @@ export function HoloCard({ data }: { data: CardData }) {
             </h2>
             <p className="truncate text-sm text-muted-foreground">
               @{data.login}
+              {data.isOrg && (
+                <>
+                  {" · "}
+                  <span>Organization</span>
+                </>
+              )}
             </p>
           </div>
         </header>
 
         <StatsGrid>
           <StatRow label="Public repos" value={data.publicRepos} />
-          <StatRow label="Merged PRs" value={data.mergedPrs} />
+          {data.mergedPrs !== null && (
+            <StatRow label="Merged PRs" value={data.mergedPrs} />
+          )}
           <StatRow label="Followers" value={data.followers} />
-          <StatRow
-            label="Streak"
-            value={`${data.contributionStreak.toLocaleString("en-US")}d`}
-          />
+          {data.contributionStreak !== null && (
+            <StatRow
+              label="Streak"
+              value={`${data.contributionStreak.toLocaleString("en-US")}d`}
+            />
+          )}
         </StatsGrid>
 
         <LanguageBar languages={data.topLanguages} />
@@ -211,7 +221,8 @@ function CardShell({
   );
 }
 
-// 2x2 grid with 1px inner dividers between cells.
+// Two-column grid with 1px inner dividers. Only rows above the last get a
+// bottom border, so a two-stat organisation card has no stray line.
 function StatsGrid({
   className,
   children,
@@ -222,7 +233,7 @@ function StatsGrid({
   return (
     <dl
       className={cn(
-        "grid grid-cols-2 rounded-panel border [&>div:nth-child(-n+2)]:border-b [&>div:nth-child(odd)]:border-r",
+        "grid grid-cols-2 rounded-panel border [&>div:not(:nth-last-child(-n+2))]:border-b [&>div:nth-child(odd)]:border-r",
         className,
       )}
     >

@@ -52,6 +52,7 @@ export const drizzleStore: CardStore = {
       avatarUrl: r.profiles.avatarUrl,
       publicRepos: r.profiles.publicRepos,
       followers: r.profiles.followers,
+      isOrg: r.profiles.isOrg,
       mergedPrs: r.profile_stats.mergedPrs,
       topLanguages: r.profile_stats.topLanguages,
       contributionStreak: r.profile_stats.contributionStreak,
@@ -66,6 +67,7 @@ export const drizzleStore: CardStore = {
       name: data.name,
       publicRepos: data.publicRepos,
       followers: data.followers,
+      isOrg: data.isOrg,
       fetchedAt: new Date(data.fetchedAt),
     };
     const stats = {
@@ -146,10 +148,12 @@ export async function getCardData(
   let data: CardData;
   try {
     const profile = await github.fetchProfile(name);
+    // Organisations author no PRs and have no contribution calendar; the
+    // GraphQL user() lookup would also report them as not found.
     const [mergedPrs, topLanguages, contributionStreak] = await Promise.all([
-      github.fetchMergedPrCount(name),
+      profile.isOrg ? null : github.fetchMergedPrCount(name),
       github.fetchTopLanguages(name),
-      github.fetchContributionStreak(name),
+      profile.isOrg ? null : github.fetchContributionStreak(name),
     ]);
     data = {
       username: name,
@@ -161,6 +165,7 @@ export async function getCardData(
       mergedPrs,
       topLanguages,
       contributionStreak,
+      isOrg: profile.isOrg,
       fetchedAt: current.toISOString(),
     };
   } catch (err) {

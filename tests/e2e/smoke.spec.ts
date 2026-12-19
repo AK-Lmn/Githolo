@@ -15,6 +15,18 @@ test("search submits and shows the card", async ({ page }) => {
   await expect(page.getByText("37", { exact: true })).toBeVisible();
 });
 
+test("organisation shows a card without PRs or streak", async ({ page }) => {
+  const res = await page.goto("/githolo-org");
+  expect(res?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", { name: "Githolo Org" }),
+  ).toBeVisible();
+  await expect(page.getByText("Organization", { exact: true })).toBeVisible();
+  await expect(page.getByText("Followers")).toBeVisible();
+  await expect(page.getByText("Merged PRs")).toHaveCount(0);
+  await expect(page.getByText("Streak")).toHaveCount(0);
+});
+
 test("unknown user shows not-found page with a 404", async ({ page }) => {
   const res = await page.goto("/nobody-here-xyz");
   expect(res?.status()).toBe(404);
