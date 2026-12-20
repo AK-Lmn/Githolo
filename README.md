@@ -22,11 +22,11 @@ Live at <https://githolo.vercel.app>, for example
 
 [![Deploy to Flisk Ship](https://ship.flisk.si/button.svg)](https://ship.flisk.si/?repo=AK-Lmn/Githolo)
 
-Flisk Ship is an early service for hosting a copy of this repo. Flisk says it
-starts Postgres, runs the migrations and gives the app GitHub access through
-`GITHUB_API_URL`, so there is no `.env` to fill in. That means the copy's GitHub
-requests go through Flisk's server instead of straight to GitHub. The
-maintainers have not tried the button themselves.
+Flisk Ship hosts a copy of this repo. It starts Postgres, runs the migrations
+and gives the app GitHub access through `GITHUB_API_URL`, so there is no `.env`
+to fill in. That means the copy's GitHub requests go through Flisk's server
+instead of straight to GitHub. A copy running there:
+<https://githolo-ak-lmn.app.flisk.si/AK-Lmn>. It can take a moment to wake up.
 
 ![The card page for a demo user](docs/screenshot.png)
 
