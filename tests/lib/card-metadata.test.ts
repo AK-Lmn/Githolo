@@ -52,12 +52,84 @@ describe("cardMetadata", () => {
   });
 });
 
+const bytes = (text: string) => new TextEncoder().encode(text).length;
+
+describe("cardMetadata with labels", () => {
+  const labels = { tier: "Mythic", archetype: "Maintainer" } as const;
+
+  it("puts the tier and archetype in the title, og:title and image alt", () => {
+    const meta = cardMetadata("ak-lmn", "AK-Lmn", labels);
+
+    expect(meta.title).toBe("@AK-Lmn · Mythic Maintainer | githolo");
+    expect(meta.openGraph).toMatchObject({
+      title: "@AK-Lmn · Mythic Maintainer | githolo",
+      url: "/ak-lmn",
+      images: [{ alt: "githolo card for @AK-Lmn, a Mythic Maintainer" }],
+    });
+  });
+
+  it("drops the archetype before it would push the title past 70 bytes", () => {
+    const login = "a".repeat(39);
+    const meta = cardMetadata(login, login, {
+      tier: "Prismatic",
+      archetype: "Maintainer",
+    });
+
+    expect(meta.title).toBe(`@${login} · Prismatic | githolo`);
+    expect(bytes(String(meta.title))).toBeLessThanOrEqual(70);
+  });
+
+  it("drops the tier too when even that does not fit", () => {
+    const login = "a".repeat(39);
+    const meta = cardMetadata(login, login, {
+      tier: "T".repeat(40) as never,
+      archetype: "Maintainer",
+    });
+
+    expect(meta.title).toBe(`@${login} | githolo`);
+  });
+
+  it("never cuts a label in half", () => {
+    for (const length of [1, 10, 20, 25, 30, 35, 39]) {
+      const login = "a".repeat(length);
+      const title = String(
+        cardMetadata(login, login, {
+          tier: "Prismatic",
+          archetype: "Maintainer",
+        }).title,
+      );
+      expect(bytes(title)).toBeLessThanOrEqual(70);
+      expect([
+        `@${login} · Prismatic Maintainer | githolo`,
+        `@${login} · Prismatic | githolo`,
+        `@${login} | githolo`,
+      ]).toContain(title);
+    }
+  });
+
+  it("keeps today's title when there are no labels", () => {
+    expect(cardMetadata("ak-lmn", "AK-Lmn").title).toBe("@AK-Lmn | githolo");
+  });
+});
+
 describe("loadCardMetadata", () => {
-  const card = { login: "AK-Lmn" } as CardData;
+  const card: CardData = {
+    username: "ak-lmn",
+    login: "AK-Lmn",
+    name: null,
+    avatarUrl: "https://avatars.githubusercontent.com/u/1",
+    publicRepos: 0,
+    followers: 0,
+    mergedPrs: 0,
+    topLanguages: [],
+    contributionStreak: 0,
+    isOrg: false,
+    fetchedAt: "2026-12-20T00:00:00.000Z",
+  };
 
   it("uses the login from the card data", async () => {
     const meta = await loadCardMetadata("ak-lmn", async () => card);
-    expect(meta.title).toBe("@AK-Lmn | githolo");
+    expect(meta.title).toBe("@AK-Lmn · Foil Explorer | githolo");
   });
 
   it("falls back to the name from the URL when the lookup fails", async () => {
