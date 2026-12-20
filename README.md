@@ -20,6 +20,12 @@ streak.
 Live at <https://githolo.vercel.app>, for example
 <https://githolo.vercel.app/AK-Lmn>.
 
+[![Deploy to Flisk Ship](https://ship.flisk.si/button.svg)](https://ship.flisk.si/?repo=AK-Lmn/Githolo)
+
+Flisk Ship puts this repo on a public URL: it starts Postgres, runs the
+migrations and gives the app GitHub access, so there is no `.env` to fill in.
+A copy running there: <https://githolo-ak-lmn.app.flisk.si/AK-Lmn>.
+
 ![The card page for a demo user](docs/screenshot.png)
 
 The name and numbers in the screenshot are mock data from the e2e mock server.
