@@ -1,8 +1,17 @@
 {
   "name": "githolo",
   "version": "0.1.0",
+  "description": "Turn a GitHub username into a shareable holographic card.",
   "private": true,
   "license": "MIT",
+  "homepage": "https://githolo.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AK-Lmn/Githolo.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AK-Lmn/Githolo/issues"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

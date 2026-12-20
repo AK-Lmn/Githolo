@@ -14,8 +14,8 @@ export const ARCHETYPES = [
 ] as const;
 export type Archetype = (typeof ARCHETYPES)[number];
 
-// Estimates, not measured percentiles: there is no global dataset. Tuned in
-// the task 2 calibration pass (see docs/execution-notes.md).
+// Estimates, not measured percentiles: there is no global dataset. See
+// docs/spec-archetype-rarity.md for how they were chosen.
 // Lowest score that earns each tier (Foil is everything below prismatic).
 export const TIER_CUTOFFS = {
   prismatic: 0.4,

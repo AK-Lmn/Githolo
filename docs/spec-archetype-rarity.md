@@ -1,6 +1,6 @@
 # Spec: rarity tier and archetype on every card
 
-Status: built on feat/rarity-archetype; see docs/execution-notes.md for what changed along the way (Maintainer became Shipper, calibrated weights and medians).
+Status: built and live. Maintainer became Shipper along the way, and the weights and medians were calibrated after the first build.
 
 ## Objective
 
@@ -105,7 +105,6 @@ tests/lib/rarity.test.ts         new: boundaries and rules
 tests/components/card.test.tsx   labels render, orgs, no colour-only meaning
 tests/api/card-image-route.test.ts        every tier and archetype renders, under the size budget
 tests/e2e/smoke.spec.ts          card page shows the labels for the mock user
-docs/execution-notes.md          done notes
 ```
 
 ## Code style
@@ -145,7 +144,7 @@ Test first, one behaviour at a time (Vitest, jsdom for components).
 1. Read the card data for about 20 public profiles through the app's own `/api/card/<user>` route: brand-new accounts, typical working developers, active maintainers, and a few very well-known maintainers.
 2. Print score, tier and archetype for each.
 3. Target spread, roughly: more than half of ordinary accounts land in Foil or Prismatic; Mythic is uncommon; Secret appears only for very prominent profiles; every archetype shows up at least once in the sample.
-4. Adjust the medians and cut-offs, not the structure, until the spread looks right. Record the final values and the sample in `docs/execution-notes.md`.
+4. Adjust the medians and cut-offs, not the structure, until the spread looks right. The final values are in `lib/rarity.ts`.
 
 ## Boundaries
 

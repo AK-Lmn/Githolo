@@ -4,6 +4,11 @@
 
 <h1 align="center">githolo</h1>
 
+<p align="center">
+  <a href="https://github.com/AK-Lmn/Githolo/actions/workflows/ci.yml"><img src="https://github.com/AK-Lmn/Githolo/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
+</p>
+
 githolo turns a GitHub username into a holographic card you can share. Enter a
 name and you get a page at `/{username}` with the avatar, public repos, merged
 pull requests, followers, current contribution streak and top languages. The
@@ -38,6 +43,19 @@ The avatar is GitHub's own account image.
 How tiers and archetypes are decided is written up in
 [docs/spec-archetype-rarity.md](docs/spec-archetype-rarity.md). The cut-offs are
 calibrated estimates, and the code is in `lib/rarity.ts`.
+
+## How it works
+
+1. A request for `/{username}` looks the account up in Postgres.
+2. If the row is missing or older than 6 hours, githolo fetches the profile,
+   merged PR count, top languages and contribution streak from GitHub (REST and
+   GraphQL) and stores them.
+3. The page, the preview image and the JSON endpoint all read that one row, so
+   they agree and GitHub is called at most once per account every 6 hours.
+
+The same data is available as JSON at `/api/card/{username}`. It returns
+`{ "data": { ... } }`, or `{ "error": { "code", "message", "details" } }` with
+a matching status code.
 
 ## Stack
 
@@ -78,6 +96,18 @@ starts a database that matches `.env.example`.
 | `GITHUB_TOKEN`          | yes      | GitHub token. The streak uses the GraphQL API, which needs auth. A classic or fine-grained token with no scopes is enough.                                                       |
 | `DATABASE_URL_UNPOOLED` | no       | Direct (non-pooled) connection for migrations. The Neon integration on Vercel sets it. Falls back to `DATABASE_URL`.                                                             |
 | `GITHUB_API_URL`        | no       | Tests only. Base URL for GitHub API calls, default `https://api.github.com`. `GITHUB_TOKEN` is sent to this host. The e2e tests point it at the mock server on `localhost:4010`. |
+
+## Project layout
+
+```text
+app/         Pages, route handlers (card JSON, preview image), icons, sitemap
+components/  Card, share menu, rarity badge and other UI
+lib/         GitHub client, cache, rarity rules, metadata and share helpers
+db/          Drizzle schema and migrations
+tests/       Unit, API and Playwright e2e tests (with a mock GitHub server)
+brand/       Logo and icon sources
+design/      Design tokens and the Figma link
+```
 
 ## Run
 
@@ -128,9 +158,8 @@ also holds the one-colour versions and usage rules.
 
 ## More docs
 
-- [docs/implementation-plan.md](docs/implementation-plan.md): the original plan
-- [docs/execution-notes.md](docs/execution-notes.md): decisions and notes from the build
-- [docs/spec-archetype-rarity.md](docs/spec-archetype-rarity.md): the rarity spec
+- [docs/spec-archetype-rarity.md](docs/spec-archetype-rarity.md): how tiers and archetypes work
+- [design/tokens.md](design/tokens.md): design tokens and the [Figma file](design/figma-link.md)
 
 ## License
 
