@@ -93,6 +93,63 @@ test("the site has its own icons and a manifest", async ({ page, request }) => {
   }
 });
 
+test("card page has a canonical URL, its own description and structured data", async ({
+  page,
+}) => {
+  await page.goto("/GitHolo-Demo");
+
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/githolo-demo$/,
+  );
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    "@githolo-demo is a Prismatic Polyglot on githolo: 24 public repos, 37 merged PRs, 128 followers, 4-day streak. Top languages: TypeScript, Python, Go.",
+  );
+  const ld = JSON.parse(
+    (await page.locator('script[type="application/ld+json"]').textContent())!,
+  );
+  expect(ld["@type"]).toBe("ProfilePage");
+  expect(ld.mainEntity).toMatchObject({
+    "@type": "Person",
+    alternateName: "githolo-demo",
+    url: "https://github.com/githolo-demo",
+  });
+});
+
+test("home page has its own title, description and canonical URL", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  await expect(page).toHaveTitle(/holographic card/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    // The bare origin and the origin with a slash are the same URL.
+    /^https?:\/\/[^/]+\/?$/,
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveCount(1);
+});
+
+test("robots.txt points at a sitemap that lists the cards seen so far", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/githolo-demo");
+
+  const robots = await request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  expect(await robots.text()).toMatch(
+    /Sitemap: https?:\/\/[^\s]+\/sitemap\.xml/,
+  );
+
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  const xml = await sitemap.text();
+  expect(xml).toMatch(/<loc>https?:\/\/[^<]+\/<\/loc>/);
+  expect(xml).toContain("/githolo-demo</loc>");
+});
+
 test("unknown user shows not-found page with a 404", async ({ page }) => {
   const res = await page.goto("/nobody-here-xyz");
   expect(res?.status()).toBe(404);

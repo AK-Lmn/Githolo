@@ -1,5 +1,37 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { SearchForm } from "@/components/SearchForm";
+import { previewImagePath } from "@/lib/share";
+
+const TITLE = "githolo: turn your GitHub into a holographic card";
+const DESCRIPTION =
+  "Paste a GitHub username and get a shareable holographic card with repos, merged PRs, streak and top languages, ranked with a tier and archetype.";
+
+export const metadata: Metadata = {
+  title: TITLE,
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: TITLE,
+    description: DESCRIPTION,
+    url: "/",
+    type: "website",
+    images: [
+      {
+        url: previewImagePath("ak-lmn"),
+        width: 1200,
+        height: 630,
+        alt: "A githolo card",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [previewImagePath("ak-lmn")],
+  },
+};
 
 export default function Home() {
   return (

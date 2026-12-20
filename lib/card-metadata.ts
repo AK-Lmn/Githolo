@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { rarity, type RarityLabels } from "@/lib/rarity";
+import { cardDescription } from "@/lib/seo";
 import { previewImagePath } from "@/lib/share";
 import type { CardData } from "@/lib/types";
 import { isValidUsername, normalizeUsername } from "@/lib/username";
@@ -23,10 +24,14 @@ function cardTitle(handle: string, labels?: RarityLabels): string {
 // Paths are relative; the root layout's metadataBase makes them absolute.
 // `login` is GitHub's casing, for the text people read. URLs stay on the
 // lowercase name so every casing shares one cached preview image.
+export const SITE_DESCRIPTION =
+  "Turn a GitHub username into a shareable 3D tilt card.";
+
 export function cardMetadata(
   username: string,
   login?: string,
   labels?: RarityLabels,
+  description: string = SITE_DESCRIPTION,
 ): Metadata {
   const name = normalizeUsername(username);
   if (!isValidUsername(name)) return { title: "githolo" };
@@ -36,8 +41,12 @@ export function cardMetadata(
   const image = previewImagePath(name);
   return {
     title,
+    description,
+    // Every casing of a name serves the same card; one URL gets the credit.
+    alternates: { canonical: `/${name}` },
     openGraph: {
       title,
+      description,
       url: `/${name}`,
       type: "profile",
       images: [
@@ -51,7 +60,12 @@ export function cardMetadata(
         },
       ],
     },
-    twitter: { card: "summary_large_image", images: [image] },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image],
+    },
   };
 }
 
@@ -66,7 +80,13 @@ export async function loadCardMetadata(
   }
   try {
     const data = await load(username);
-    return cardMetadata(username, data.login, rarity(data));
+    const labels = rarity(data);
+    return cardMetadata(
+      username,
+      data.login,
+      labels,
+      cardDescription(data, labels),
+    );
   } catch {
     return cardMetadata(username);
   }
