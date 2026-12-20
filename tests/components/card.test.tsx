@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { HoloCard, HoloCardSkeleton } from "@/components/HoloCard";
 import { LanguageBar } from "@/components/LanguageBar";
+import { rarity } from "@/lib/rarity";
 import type { CardData, TopLanguage } from "@/lib/types";
 
 const data: CardData = {
@@ -86,6 +87,19 @@ describe("HoloCard", () => {
     expect(statValue("Merged PRs")).toHaveTextContent("5,678");
     expect(statValue("Followers")).toHaveTextContent("1,234");
     expect(statValue("Streak")).toHaveTextContent("12d");
+  });
+
+  it("shows the tier and archetype under the handle", () => {
+    render(<HoloCard data={data} />);
+    const { tier, archetype } = rarity(data);
+    expect(screen.getByText(tier)).toBeTruthy();
+    expect(screen.getByText(archetype)).toBeTruthy();
+  });
+
+  it("shows a tier and Collective for an organisation", () => {
+    render(<HoloCard data={org} />);
+    expect(screen.getByText(rarity(org).tier)).toBeTruthy();
+    expect(screen.getByText("Collective")).toBeTruthy();
   });
 
   it("labels user cards as nothing extra", () => {
@@ -257,6 +271,11 @@ describe("HoloCard tilt", () => {
 });
 
 describe("HoloCardSkeleton", () => {
+  it("reserves a row for the labels so the card does not jump", () => {
+    const { container } = render(<HoloCardSkeleton />);
+    expect(container.querySelector("[data-rarity-skeleton]")).not.toBeNull();
+  });
+
   it("is aria-busy and shows no stats numbers", () => {
     const { container } = render(<HoloCardSkeleton />);
     expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument();

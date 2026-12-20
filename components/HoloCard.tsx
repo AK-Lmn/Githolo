@@ -12,7 +12,9 @@ import {
   type ReactNode,
 } from "react";
 import { LanguageBar } from "@/components/LanguageBar";
+import { RarityBadge } from "@/components/RarityBadge";
 import { StatRow } from "@/components/StatRow";
+import { rarity } from "@/lib/rarity";
 import { formatUpdated } from "@/lib/time";
 import type { CardData } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -65,6 +67,7 @@ export function HoloCard({ data }: { data: CardData }) {
   const cardRef = useRef<HTMLElement>(null);
   const reducedMotion = usePrefersReducedMotion();
   const displayName = data.name ?? data.login;
+  const { tier, archetype } = rarity(data);
   const titleId = useId();
 
   useEffect(() => {
@@ -129,6 +132,7 @@ export function HoloCard({ data }: { data: CardData }) {
                 </>
               )}
             </p>
+            <RarityBadge tier={tier} archetype={archetype} />
           </div>
         </header>
 
@@ -168,9 +172,18 @@ export function HoloCardSkeleton() {
       <div aria-hidden="true" className="contents">
         <div className="flex items-center gap-4">
           <div className={cn(shape, "size-14 shrink-0")} />
-          <div className="flex flex-col gap-2">
-            <div className={cn(shape, "h-4 w-[140px]")} />
-            <div className={cn(shape, "h-3 w-[90px]")} />
+          {/* Heights mirror the loaded header: title 28, handle 20, gap 8, labels 24. */}
+          <div className="flex flex-col">
+            <div className="flex h-7 items-center">
+              <div className={cn(shape, "h-4 w-[140px]")} />
+            </div>
+            <div className="flex h-5 items-center">
+              <div className={cn(shape, "h-3 w-[90px]")} />
+            </div>
+            <div
+              data-rarity-skeleton
+              className={cn(shape, "mt-2 h-6 w-[150px]")}
+            />
           </div>
         </div>
 
