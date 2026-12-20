@@ -2,9 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/card/[username]/image/route";
 import { getCardData } from "@/lib/cache";
 import { GithubError } from "@/lib/github";
+import { ARCHETYPES, TIERS, rarity } from "@/lib/rarity";
 import type { CardData } from "@/lib/types";
 
 vi.mock("@/lib/cache", () => ({ getCardData: vi.fn() }));
+vi.mock("@/lib/rarity", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/rarity")>();
+  return { ...actual, rarity: vi.fn(actual.rarity) };
+});
 
 const mockedGet = vi.mocked(getCardData);
 
@@ -51,8 +56,10 @@ async function bytes(res: Response) {
 beforeEach(() => {
   mockedGet.mockReset();
   avatarFetch.mockReset();
-  avatarFetch.mockResolvedValue(
-    new Response(PIXEL, { headers: { "Content-Type": "image/png" } }),
+  // A fresh response per call: a Response body can only be read once.
+  avatarFetch.mockImplementation(
+    async () =>
+      new Response(PIXEL, { headers: { "Content-Type": "image/png" } }),
   );
   vi.stubGlobal("fetch", avatarFetch);
 });
@@ -78,6 +85,62 @@ describe("GET /api/card/[username]/image", () => {
     const res = await call("octocat");
     // The stub avatar is 1px: leave about 60 KB for a real photo.
     expect((await bytes(res)).length).toBeLessThan(240_000);
+  });
+
+  // Seven pairings cover every tier and every archetype at least once.
+  const PAIRS = ARCHETYPES.map(
+    (archetype, i) => [TIERS[i % TIERS.length], archetype] as const,
+  );
+
+  it.each(PAIRS)(
+    "renders a %s %s card as a PNG under the size budget",
+    async (tier, archetype) => {
+      vi.mocked(rarity).mockReturnValueOnce({ tier, archetype });
+      mockedGet.mockResolvedValue({
+        ...CARD,
+        topLanguages: [
+          { name: "JavaScript", repoCount: 9, percent: 27 },
+          { name: "TypeScript", repoCount: 9, percent: 27 },
+          { name: "Python", repoCount: 8, percent: 24 },
+          { name: "Blade", repoCount: 1, percent: 3 },
+          { name: "CSS", repoCount: 1, percent: 3 },
+        ],
+      });
+
+      const res = await call("octocat");
+      const png = await bytes(res);
+
+      expect(res.status).toBe(200);
+      expect([...png.slice(0, 8)]).toEqual(PNG_SIGNATURE);
+      expect(png.length).toBeLessThan(240_000);
+      expect(rarity).toHaveBeenCalled();
+    },
+  );
+
+  it("draws the labels: different tiers and archetypes give different images", async () => {
+    mockedGet.mockResolvedValue(CARD);
+    vi.mocked(rarity).mockReturnValueOnce({
+      tier: "Foil",
+      archetype: "Explorer",
+    });
+    const plain = await bytes(await call("octocat"));
+    vi.mocked(rarity).mockReturnValueOnce({
+      tier: "Secret",
+      archetype: "Collective",
+    });
+    const rare = await bytes(await call("octocat"));
+
+    expect(Buffer.from(plain).equals(Buffer.from(rare))).toBe(false);
+  });
+
+  it("renders the labels for a card with no languages too", async () => {
+    mockedGet.mockResolvedValue({ ...CARD, topLanguages: [] });
+    const res = await call("octocat");
+    const png = await bytes(res);
+
+    expect(res.status).toBe(200);
+    expect([...png.slice(0, 8)]).toEqual(PNG_SIGNATURE);
+    expect(rarity).toHaveBeenCalled();
   });
 
   it("renders a PNG of the card with the card cache header", async () => {

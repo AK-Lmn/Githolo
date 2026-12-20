@@ -1,11 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { ImageLabels } from "@/components/ImageLabels";
 import { toSegments } from "@/components/LanguageBar";
 import { getCardData } from "@/lib/cache";
 import { cardCacheControl } from "@/lib/cache-control";
 import { compactCount, nameFontSize } from "@/lib/card-image-layout";
 import { GithubError } from "@/lib/github";
+import { rarity } from "@/lib/rarity";
 import type { CardData } from "@/lib/types";
 import { siteUrl } from "@/lib/site-url";
 import { isValidUsername, normalizeUsername } from "@/lib/username";
@@ -120,6 +122,7 @@ function CardImage({
   host: string;
 }) {
   const displayName = data.name ?? data.login;
+  const { tier, archetype } = rarity(data);
   const segments =
     data.topLanguages.length > 0 ? toSegments(data.topLanguages) : [];
   const stats: [string, string][] = [
@@ -271,43 +274,12 @@ function CardImage({
                   />
                 ))}
               </div>
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  justifyContent: "center",
-                  columnGap: 28,
-                  marginTop: 12,
-                }}
-              >
-                {segments.slice(0, 4).map((segment) => (
-                  <div
-                    key={segment.name}
-                    style={{ display: "flex", alignItems: "center", gap: 10 }}
-                  >
-                    <div
-                      style={{
-                        width: 16,
-                        height: 16,
-                        borderRadius: 999,
-                        backgroundColor: segment.color,
-                      }}
-                    />
-                    <div style={{ fontSize: 26 }}>{segment.name}</div>
-                    <div
-                      style={{
-                        fontFamily: "Geist Mono",
-                        fontSize: 26,
-                        color: C.muted,
-                      }}
-                    >
-                      {`${segment.percent}%`}
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
           )}
+
+          <div style={{ display: "flex", marginTop: 20 }}>
+            <ImageLabels tier={tier} archetype={archetype} />
+          </div>
 
           <div
             style={{

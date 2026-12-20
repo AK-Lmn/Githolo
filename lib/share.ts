@@ -35,7 +35,7 @@ export function cardImagePath(
 // Bump when the preview image's design changes. Platforms cache link previews
 // by image URL, so a new version makes them fetch the new design instead of
 // keeping the old one for days. The download link stays unversioned.
-export const CARD_IMAGE_VERSION = 2;
+export const CARD_IMAGE_VERSION = 3;
 
 export function previewImagePath(login: string): string {
   return `${cardImagePath(login)}?v=${CARD_IMAGE_VERSION}`;

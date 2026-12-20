@@ -94,6 +94,10 @@ describe("previewImagePath", () => {
     );
   });
 
+  it("is on version 3, the labelled design", () => {
+    expect(previewImagePath("octocat")).toBe("/api/card/octocat/image?v=3");
+  });
+
   it("uses a positive whole-number version", () => {
     expect(Number.isInteger(CARD_IMAGE_VERSION)).toBe(true);
     expect(CARD_IMAGE_VERSION).toBeGreaterThan(0);
