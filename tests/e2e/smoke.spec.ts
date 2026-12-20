@@ -27,6 +27,41 @@ test("organisation shows a card without PRs or streak", async ({ page }) => {
   await expect(page.getByText("Streak")).toHaveCount(0);
 });
 
+test("demo card shows its tier and archetype in the page, title and og:title", async ({
+  page,
+}) => {
+  await page.goto("/githolo-demo");
+
+  await expect(page.getByText("Prismatic", { exact: true })).toBeVisible();
+  await expect(page.getByText("Polyglot", { exact: true })).toBeVisible();
+  const title = "@githolo-demo · Prismatic Polyglot | githolo";
+  await expect(page).toHaveTitle(title);
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    "content",
+    title,
+  );
+});
+
+test("organisation card shows a tier and Collective", async ({ page }) => {
+  await page.goto("/githolo-org");
+
+  await expect(page.getByText("Holo", { exact: true })).toBeVisible();
+  await expect(page.getByText("Collective", { exact: true })).toBeVisible();
+  await expect(page).toHaveTitle("@githolo-org · Holo Collective | githolo");
+});
+
+test("Post on X carries the labels", async ({ page }) => {
+  await page.goto("/githolo-demo");
+
+  await page.getByRole("button", { name: "Share" }).click();
+  const href = await page
+    .getByRole("menuitem", { name: "Post on X" })
+    .getAttribute("href");
+  expect(new URL(href!).searchParams.get("text")).toBe(
+    "@githolo-demo is a Prismatic Polyglot on githolo",
+  );
+});
+
 test("unknown user shows not-found page with a 404", async ({ page }) => {
   const res = await page.goto("/nobody-here-xyz");
   expect(res?.status()).toBe(404);

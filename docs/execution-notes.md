@@ -65,3 +65,21 @@ Final values: weights PRs 3, followers 3, repos 1, streak 1; medians 60, 60, 25,
 Spread of the sample under the final values: Foil 7, Prismatic 2, Holo 8, Mythic 5, Secret 4. Seven of the nine synthetic accounts (new, beginner, student, streak-only, language-focused and typical) are Foil; the active developer is Prismatic and the busy open-source developer is Mythic; Holo and above are otherwise prominent maintainers or organisations.
 
 Limits: the real accounts skew famous, so the low end rests on synthetic profiles and the real spread says little about the middle. The streak is the current streak, so a prominent account can score lower on a day it is 0. Shipper strength (merged PRs over 100) is unbounded, so it outranks every other archetype for high-volume contributors; Polyglot fired for one real account and Specialist for six, but only the less active ones keep those labels. Revisit if the label mix looks narrow after launch.
+
+## Rarity tier and archetype (2026-12-20)
+
+Every card now has a tier (Foil, Prismatic, Holo, Mythic, Secret) and an archetype (Streaker, Shipper, Polyglot, Specialist, Builder, Explorer; Collective for organisations). Spec: `docs/spec-archetype-rarity.md`. Both are computed per request from the card data in `lib/rarity.ts`; nothing is stored and no GitHub call was added.
+
+Where it shows: under the handle on the card page; in the link-preview image, in place of the language legend, which was unreadable at thumbnail size (the language bar stays); in the page title and og:title (`@login · Tier Archetype | githolo`, dropping the archetype and then the tier when the title would pass 70 bytes); and in the Post on X text and the device share sheet ("@login is a Holo Shipper on githolo"). LinkedIn takes only a URL, so it is unchanged. `CARD_IMAGE_VERSION` is now 3.
+
+Decisions made along the way:
+- The merged-PR archetype was first called Maintainer. It read as running a project, so it is Shipper. The rule is unchanged (100 or more merged PRs).
+- The tier name is always written as text; the accent colour is decoration. Tier accents reach 3:1 contrast on the light and dark card (tested).
+- Preview image labels use flat colours only. With a real avatar the PNG is 134 to 149 KB, against the 300 KB limit.
+
+Things that bit:
+- Satori (next/og) reads an `undefined` style value as the text "undefined" and fails the render, as it does for `"none"` backgrounds. Leave the key out instead.
+- An `ImageResponse` renders when its body is read, so a test that never reads the body proves nothing.
+- A stub `Response` for the avatar can only be read once; use a fresh one per call.
+
+Known limits: the skeleton card is about 22px taller than a loaded card (already so before this work). The tier cut-offs are estimates (see the calibration section above). The e2e expectations for the mock users (Prismatic Polyglot and Holo Collective) were worked out by running the scoring on the mock data; e2e only runs in CI, so the first CI run is their check.
