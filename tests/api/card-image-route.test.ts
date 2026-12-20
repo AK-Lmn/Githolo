@@ -63,6 +63,23 @@ afterEach(() => {
 });
 
 describe("GET /api/card/[username]/image", () => {
+  it("keeps a busy card light enough for the 300 KB WhatsApp and Bluesky budget", async () => {
+    mockedGet.mockResolvedValue({
+      ...CARD,
+      topLanguages: [
+        { name: "JavaScript", repoCount: 9, percent: 27 },
+        { name: "TypeScript", repoCount: 9, percent: 27 },
+        { name: "Python", repoCount: 8, percent: 24 },
+        { name: "Blade", repoCount: 1, percent: 3 },
+        { name: "CSS", repoCount: 1, percent: 3 },
+        { name: "Other", repoCount: 5, percent: 16 },
+      ],
+    });
+    const res = await call("octocat");
+    // The stub avatar is 1px: leave about 60 KB for a real photo.
+    expect((await bytes(res)).length).toBeLessThan(240_000);
+  });
+
   it("renders a PNG of the card with the card cache header", async () => {
     vi.useFakeTimers({ now: new Date(CARD.fetchedAt), toFake: ["Date"] });
     mockedGet.mockResolvedValue(CARD);

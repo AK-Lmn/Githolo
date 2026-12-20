@@ -4,8 +4,10 @@ import { ImageResponse } from "next/og";
 import { toSegments } from "@/components/LanguageBar";
 import { getCardData } from "@/lib/cache";
 import { cardCacheControl } from "@/lib/cache-control";
+import { compactCount, nameFontSize } from "@/lib/card-image-layout";
 import { GithubError } from "@/lib/github";
 import type { CardData } from "@/lib/types";
+import { siteUrl } from "@/lib/site-url";
 import { isValidUsername, normalizeUsername } from "@/lib/username";
 
 export const runtime = "nodejs";
@@ -25,12 +27,15 @@ const C = {
   muted: "#a1a1a1",
 };
 
-// The card's foil and sheen, as linear gradients: the image renderer has no
-// conic gradients or blur.
+// The card's foil as linear gradients: the image renderer has no conic
+// gradients or blur. The rainbow lives in the frame and avatar ring: a full-card
+// colour wash made the PNG over 300 KB, too heavy for WhatsApp and Bluesky.
+const RAINBOW =
+  "linear-gradient(120deg, #ff6ec7, #ffd36e 28%, #6effa8 52%, #6ec8ff 76%, #b06eff)";
 const FOIL =
-  "linear-gradient(120deg, rgba(255,110,199,0.10), rgba(255,211,110,0.06) 30%, rgba(110,255,168,0.06) 55%, rgba(110,200,255,0.08) 75%, rgba(176,110,255,0.10))";
+  "linear-gradient(115deg, transparent 24%, rgba(255,255,255,0.09) 42%, transparent 60%)";
 const GLOW =
-  "radial-gradient(circle at 18% 12%, rgba(176,110,255,0.16), transparent 45%), radial-gradient(circle at 85% 90%, rgba(110,200,255,0.12), transparent 45%)";
+  "radial-gradient(circle at 15% 10%, rgba(176,110,255,0.22), transparent 45%), radial-gradient(circle at 88% 92%, rgba(110,200,255,0.18), transparent 45%)";
 
 function fail(status: number, code: string, message: string): Response {
   return Response.json(
@@ -76,23 +81,31 @@ async function loadAvatar(avatarUrl: string): Promise<string | null> {
   }
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({
+  label,
+  value,
+  first,
+}: {
+  label: string;
+  value: string;
+  first: boolean;
+}) {
   return (
     <div
       style={{
         display: "flex",
         flexDirection: "column",
+        alignItems: "center",
         flex: 1,
         minWidth: 0,
-        padding: "18px 24px",
-        borderLeft: `1px solid ${C.border}`,
-        marginLeft: -1,
+        padding: "0 12px",
+        borderLeft: first ? "none" : `1px solid ${C.border}`,
       }}
     >
-      <div style={{ fontFamily: "Geist Mono", fontSize: 34, lineHeight: 1.25 }}>
+      <div style={{ fontFamily: "Geist Mono", fontSize: 60, lineHeight: 1.2 }}>
         {value}
       </div>
-      <div style={{ fontSize: 22, color: C.muted, marginTop: 4 }}>{label}</div>
+      <div style={{ fontSize: 24, color: C.muted, marginTop: 2 }}>{label}</div>
     </div>
   );
 }
@@ -100,27 +113,28 @@ function Stat({ label, value }: { label: string; value: string }) {
 function CardImage({
   data,
   avatar,
+  host,
 }: {
   data: CardData;
   avatar: string | null;
+  host: string;
 }) {
   const displayName = data.name ?? data.login;
   const segments =
     data.topLanguages.length > 0 ? toSegments(data.topLanguages) : [];
   const stats: [string, string][] = [
-    ["Public repos", data.publicRepos.toLocaleString("en-US")],
+    ["Public repos", compactCount(data.publicRepos)],
   ];
   if (data.mergedPrs !== null) {
-    stats.push(["Merged PRs", data.mergedPrs.toLocaleString("en-US")]);
+    stats.push(["Merged PRs", compactCount(data.mergedPrs)]);
   }
-  stats.push(["Followers", data.followers.toLocaleString("en-US")]);
+  stats.push(["Followers", compactCount(data.followers)]);
   if (data.contributionStreak !== null) {
-    stats.push([
-      "Streak",
-      `${data.contributionStreak.toLocaleString("en-US")}d`,
-    ]);
+    stats.push(["Streak", `${compactCount(data.contributionStreak)}d`]);
   }
 
+  // Everything is centred, so a square crop (some chat apps) keeps the
+  // identity. Key content sits well inside the 1200x630 edges.
   return (
     <div
       style={{
@@ -137,109 +151,110 @@ function CardImage({
     >
       <div
         style={{
-          width: 1056,
+          width: 1152,
+          height: 582,
           display: "flex",
-          flexDirection: "column",
-          gap: 36,
-          padding: 52,
+          padding: 7,
           borderRadius: 40,
-          border: `1px solid ${C.border}`,
-          backgroundColor: C.card,
-          backgroundImage: FOIL,
-          boxShadow: "0 24px 64px rgba(0,0,0,0.55)",
+          backgroundImage: RAINBOW,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
-          {avatar ? (
-            // eslint-disable-next-line @next/next/no-img-element -- rendered by next/og, not the browser
-            <img
-              src={avatar}
-              alt=""
-              width={112}
-              height={112}
-              style={{ borderRadius: 999, backgroundColor: C.secondary }}
-            />
-          ) : (
-            <div
-              style={{
-                width: 112,
-                height: 112,
-                borderRadius: 999,
-                backgroundColor: C.secondary,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: 48,
-                fontWeight: 600,
-                color: C.muted,
-              }}
-            >
-              {data.login.slice(0, 1).toUpperCase()}
-            </div>
-          )}
+        <div
+          style={{
+            width: "100%",
+            height: "100%",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "0 56px",
+            borderRadius: 33,
+            backgroundColor: C.card,
+            backgroundImage: FOIL,
+          }}
+        >
           <div
             style={{
               display: "flex",
-              flexDirection: "column",
-              flex: 1,
-              minWidth: 0,
+              padding: 5,
+              borderRadius: 999,
+              backgroundImage: RAINBOW,
             }}
           >
-            <div
-              style={{
-                fontSize: 52,
-                fontWeight: 600,
-                letterSpacing: "-0.02em",
-                lineHeight: 1.15,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {displayName}
-            </div>
-            <div style={{ fontSize: 28, color: C.muted, marginTop: 6 }}>
-              {`@${data.login}${data.isOrg ? " · Organization" : ""}`}
-            </div>
+            {avatar ? (
+              // eslint-disable-next-line @next/next/no-img-element -- rendered by next/og, not the browser
+              <img
+                src={avatar}
+                alt=""
+                width={104}
+                height={104}
+                style={{ borderRadius: 999, backgroundColor: C.secondary }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: 104,
+                  height: 104,
+                  borderRadius: 999,
+                  backgroundColor: C.secondary,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 48,
+                  fontWeight: 600,
+                  color: C.muted,
+                }}
+              >
+                {data.login.slice(0, 1).toUpperCase()}
+              </div>
+            )}
           </div>
+
           <div
             style={{
-              alignSelf: "flex-start",
-              fontSize: 26,
+              display: "flex",
+              maxWidth: 1040,
+              marginTop: 10,
+              fontSize: nameFontSize(displayName),
               fontWeight: 600,
-              letterSpacing: "-0.02em",
-              color: C.muted,
+              letterSpacing: "-0.03em",
+              lineHeight: 1.1,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
             }}
           >
-            githolo
+            {displayName}
           </div>
-        </div>
+          <div style={{ fontSize: 30, color: C.muted, marginTop: 2 }}>
+            {`@${data.login}${data.isOrg ? " · Organization" : ""}`}
+          </div>
 
-        <div
-          style={{
-            display: "flex",
-            border: `1px solid ${C.border}`,
-            borderRadius: 24,
-            overflow: "hidden",
-          }}
-        >
-          {stats.map(([label, value]) => (
-            <Stat key={label} label={label} value={value} />
-          ))}
-        </div>
+          <div style={{ display: "flex", width: "100%", marginTop: 22 }}>
+            {stats.map(([label, value], i) => (
+              <Stat key={label} label={label} value={value} first={i === 0} />
+            ))}
+          </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           {segments.length === 0 ? (
-            <div style={{ fontSize: 24, color: C.muted }}>
+            <div style={{ fontSize: 26, color: C.muted, marginTop: 22 }}>
               No public languages yet
             </div>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                width: "100%",
+                marginTop: 22,
+              }}
+            >
               <div
                 style={{
                   display: "flex",
                   width: "100%",
-                  height: 12,
+                  height: 20,
                   gap: 4,
                   borderRadius: 999,
                   overflow: "hidden",
@@ -260,28 +275,29 @@ function CardImage({
                 style={{
                   display: "flex",
                   flexWrap: "wrap",
+                  justifyContent: "center",
                   columnGap: 28,
-                  rowGap: 10,
+                  marginTop: 12,
                 }}
               >
-                {segments.map((segment) => (
+                {segments.slice(0, 4).map((segment) => (
                   <div
                     key={segment.name}
                     style={{ display: "flex", alignItems: "center", gap: 10 }}
                   >
                     <div
                       style={{
-                        width: 14,
-                        height: 14,
+                        width: 16,
+                        height: 16,
                         borderRadius: 999,
                         backgroundColor: segment.color,
                       }}
                     />
-                    <div style={{ fontSize: 24 }}>{segment.name}</div>
+                    <div style={{ fontSize: 26 }}>{segment.name}</div>
                     <div
                       style={{
                         fontFamily: "Geist Mono",
-                        fontSize: 24,
+                        fontSize: 26,
                         color: C.muted,
                       }}
                     >
@@ -292,6 +308,19 @@ function CardImage({
               </div>
             </div>
           )}
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 14,
+              marginTop: 22,
+              fontSize: 28,
+            }}
+          >
+            <div style={{ fontWeight: 600 }}>githolo</div>
+            <div style={{ color: C.muted }}>{host}</div>
+          </div>
         </div>
       </div>
     </div>
@@ -339,14 +368,17 @@ export async function GET(
       `attachment; filename="githolo-${data.login}.png"`;
   }
 
-  return new ImageResponse(<CardImage data={data} avatar={avatar} />, {
-    width: WIDTH,
-    height: HEIGHT,
-    headers,
-    fonts: [
-      { name: "Geist", data: font.regular, weight: 400, style: "normal" },
-      { name: "Geist", data: font.semibold, weight: 600, style: "normal" },
-      { name: "Geist Mono", data: font.mono, weight: 500, style: "normal" },
-    ],
-  });
+  return new ImageResponse(
+    <CardImage data={data} avatar={avatar} host={new URL(siteUrl()).host} />,
+    {
+      width: WIDTH,
+      height: HEIGHT,
+      headers,
+      fonts: [
+        { name: "Geist", data: font.regular, weight: 400, style: "normal" },
+        { name: "Geist", data: font.semibold, weight: 600, style: "normal" },
+        { name: "Geist Mono", data: font.mono, weight: 500, style: "normal" },
+      ],
+    },
+  );
 }
