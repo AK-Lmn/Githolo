@@ -1,4 +1,8 @@
-# githolo
+<p align="center">
+  <img src="brand/githolo-icon.svg" alt="githolo logo" width="128" height="128">
+</p>
+
+<h1 align="center">githolo</h1>
 
 githolo turns a GitHub username into a holographic card you can share. Enter a
 name and you get a page at `/{username}` with the avatar, public repos, merged
