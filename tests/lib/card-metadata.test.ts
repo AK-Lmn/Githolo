@@ -112,6 +112,32 @@ describe("cardMetadata with labels", () => {
   });
 });
 
+describe("cardMetadata for search", () => {
+  const labels = { tier: "Holo", archetype: "Shipper" } as const;
+
+  it("names one canonical lowercase URL for every casing", () => {
+    expect(cardMetadata("AK-Lmn", "AK-Lmn", labels).alternates).toEqual({
+      canonical: "/ak-lmn",
+    });
+    expect(cardMetadata("ak-lmn").alternates).toEqual({ canonical: "/ak-lmn" });
+  });
+
+  it("uses a given description for the page, og and twitter", () => {
+    const meta = cardMetadata("ak-lmn", "AK-Lmn", labels, "A real sentence.");
+
+    expect(meta.description).toBe("A real sentence.");
+    expect(meta.openGraph).toMatchObject({ description: "A real sentence." });
+    expect(meta.twitter).toMatchObject({
+      title: "@AK-Lmn · Holo Shipper | githolo",
+      description: "A real sentence.",
+    });
+  });
+
+  it("falls back to the site description when none is given", () => {
+    expect(cardMetadata("ak-lmn").description).toMatch(/GitHub username/);
+  });
+});
+
 describe("loadCardMetadata", () => {
   const card: CardData = {
     username: "ak-lmn",
@@ -130,6 +156,16 @@ describe("loadCardMetadata", () => {
   it("uses the login from the card data", async () => {
     const meta = await loadCardMetadata("ak-lmn", async () => card);
     expect(meta.title).toBe("@AK-Lmn · Foil Explorer | githolo");
+  });
+
+  it("describes the card with its real numbers", async () => {
+    const meta = await loadCardMetadata("ak-lmn", async () => ({
+      ...card,
+      publicRepos: 3,
+    }));
+    expect(meta.description).toBe(
+      "@AK-Lmn is a Foil Explorer on githolo: 3 public repos, 0 merged PRs, 0 followers.",
+    );
   });
 
   it("falls back to the name from the URL when the lookup fails", async () => {

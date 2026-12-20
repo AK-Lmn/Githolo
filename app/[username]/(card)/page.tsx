@@ -6,6 +6,8 @@ import { ShareMenu } from "@/components/ShareMenu";
 import { loadCardMetadata } from "@/lib/card-metadata";
 import { GithubError } from "@/lib/github";
 import { rarity } from "@/lib/rarity";
+import { jsonLdScript, profileJsonLd } from "@/lib/seo";
+import { siteUrl } from "@/lib/site-url";
 import type { CardData } from "@/lib/types";
 import { requestCardData } from "@/lib/request-card";
 import { decodeSegment } from "@/lib/username";
@@ -37,6 +39,12 @@ export default async function CardPage({ params }: Props) {
 
   return (
     <div className="flex flex-col items-center gap-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdScript(profileJsonLd(data, siteUrl().origin)),
+        }}
+      />
       <h1 className="sr-only">GitHub card for @{data.login}</h1>
       <HoloCard data={data} />
       <div className="flex gap-2">
