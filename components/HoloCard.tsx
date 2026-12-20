@@ -18,6 +18,8 @@ import type { CardData } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const MAX_TILT_DEG = 12;
+// Reduced motion gets a still card whose foil shifts colour instead.
+const MAX_HUE_SHIFT_DEG = 90;
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 const FOIL =
@@ -55,6 +57,8 @@ function clearTilt(card: HTMLElement, animate: boolean) {
   card.style.transform = "";
   card.style.removeProperty("--px");
   card.style.removeProperty("--py");
+  card.style.removeProperty("--hue");
+  card.style.removeProperty("--shimmer");
 }
 
 export function HoloCard({ data }: { data: CardData }) {
@@ -69,13 +73,21 @@ export function HoloCard({ data }: { data: CardData }) {
 
   function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
     const card = cardRef.current;
-    if (!card || reducedMotion || event.pointerType === "touch") return;
+    if (!card || event.pointerType === "touch") return;
 
     const rect = event.currentTarget.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
 
     const px = clamp01((event.clientX - rect.left) / rect.width);
     const py = clamp01((event.clientY - rect.top) / rect.height);
+
+    if (reducedMotion) {
+      const hue = Math.round((px - 0.5) * 2 * MAX_HUE_SHIFT_DEG);
+      card.style.setProperty("--hue", String(hue));
+      card.style.setProperty("--shimmer", "1");
+      return;
+    }
+
     const rotateX = round2((0.5 - py) * 2 * MAX_TILT_DEG);
     const rotateY = round2((px - 0.5) * 2 * MAX_TILT_DEG);
 
@@ -214,6 +226,16 @@ function CardShell({
           backgroundSize: "250% 250%",
           backgroundPosition:
             "calc(var(--px, 0.5) * 100%) calc(var(--py, 0.5) * 100%)",
+        }}
+      />
+      {/* Reduced-motion shimmer: fades in and shifts hue, never moves. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-[20%] z-0 mix-blend-screen transition-opacity duration-300"
+        style={{
+          backgroundImage: FOIL,
+          opacity: "calc(var(--shimmer, 0) * 0.1)",
+          filter: "blur(30px) hue-rotate(calc(var(--hue, 0) * 1deg))",
         }}
       />
       <div className="relative z-10 flex flex-col gap-6">{children}</div>

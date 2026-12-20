@@ -186,6 +186,51 @@ describe("HoloCard tilt", () => {
     expect(card().style.getPropertyValue("--px")).toBe("");
   });
 
+  it("shifts the foil hue instead under reduced motion, and clears it on leave", () => {
+    mockMatchMedia(true);
+    render(<HoloCard data={data} />);
+    fireEvent.pointerMove(card(), {
+      pointerType: "mouse",
+      clientX: 360,
+      clientY: 0,
+    });
+    expect(card().style.getPropertyValue("--hue")).toBe("90");
+    expect(card().style.getPropertyValue("--shimmer")).toBe("1");
+    expect(card().style.transform).toBe("");
+
+    fireEvent.pointerMove(card(), {
+      pointerType: "mouse",
+      clientX: 0,
+      clientY: 0,
+    });
+    expect(card().style.getPropertyValue("--hue")).toBe("-90");
+
+    fireEvent.pointerLeave(card(), { pointerType: "mouse" });
+    expect(card().style.getPropertyValue("--hue")).toBe("");
+    expect(card().style.getPropertyValue("--shimmer")).toBe("");
+  });
+
+  it("does not shift the hue for full-motion users", () => {
+    render(<HoloCard data={data} />);
+    fireEvent.pointerMove(card(), {
+      pointerType: "mouse",
+      clientX: 360,
+      clientY: 0,
+    });
+    expect(card().style.getPropertyValue("--hue")).toBe("");
+  });
+
+  it("does not shift the hue for touch under reduced motion", () => {
+    mockMatchMedia(true);
+    render(<HoloCard data={data} />);
+    fireEvent.pointerMove(card(), {
+      pointerType: "touch",
+      clientX: 360,
+      clientY: 0,
+    });
+    expect(card().style.getPropertyValue("--hue")).toBe("");
+  });
+
   it("drops the tilt when reduced motion turns on", () => {
     const media = mockMatchMedia(false);
     render(<HoloCard data={data} />);
