@@ -94,7 +94,8 @@ test("home page has its own title, description and canonical URL", async ({
   await expect(page).toHaveTitle(/holographic card/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
-    /\/$/,
+    // The bare origin and the origin with a slash are the same URL.
+    /^https?:\/\/[^/]+\/?$/,
   );
   await expect(page.locator('meta[property="og:image"]')).toHaveCount(1);
 });
