@@ -98,12 +98,13 @@ starts a database that matches `.env.example`.
 
 ### Environment variables
 
-| Name                    | Required | Purpose                                                                                                                                                                          |
-| ----------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`          | yes      | Postgres connection string.                                                                                                                                                      |
-| `GITHUB_TOKEN`          | yes      | GitHub token. The streak uses the GraphQL API, which needs auth. A classic or fine-grained token with no scopes is enough.                                                       |
-| `DATABASE_URL_UNPOOLED` | no       | Direct (non-pooled) connection for migrations. The Neon integration on Vercel sets it. Falls back to `DATABASE_URL`.                                                             |
-| `GITHUB_API_URL`        | no       | Tests only. Base URL for GitHub API calls, default `https://api.github.com`. `GITHUB_TOKEN` is sent to this host. The e2e tests point it at the mock server on `localhost:4010`. |
+| Name                    | Required | Purpose                                                                                                                                                                                                                                                          |
+| ----------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`          | yes      | Postgres connection string.                                                                                                                                                                                                                                      |
+| `GITHUB_TOKEN`          | yes      | GitHub token. The streak uses the GraphQL API, which needs auth. A classic or fine-grained token with no scopes is enough.                                                                                                                                       |
+| `SITE_URL`              | no       | Public address of your deployment, such as `https://githolo.example`. Used for canonical links, link-preview images, `robots.txt` and the sitemap. Set it on any host except Vercel, which is detected. Without it those links point at `http://localhost:3000`. |
+| `DATABASE_URL_UNPOOLED` | no       | Direct (non-pooled) connection for migrations. The Neon integration on Vercel sets it. Falls back to `DATABASE_URL`.                                                                                                                                             |
+| `GITHUB_API_URL`        | no       | Tests only. Base URL for GitHub API calls, default `https://api.github.com`. `GITHUB_TOKEN` is sent to this host. The e2e tests point it at the mock server on `localhost:4010`.                                                                                 |
 
 ## Project layout
 
