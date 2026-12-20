@@ -4,6 +4,7 @@ import { Menu } from "@base-ui/react/menu";
 import { ArrowUpRight, ChevronDown, Download } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SHARE_TRIGGER_CLASS } from "@/components/share-trigger";
+import type { RarityLabels } from "@/lib/rarity";
 import {
   cardImagePath,
   linkedinShareUrl,
@@ -53,9 +54,11 @@ function useOrigin() {
 // card page's first load. defaultOpen opens it for the click that loaded it.
 export default function ShareMenuPopup({
   login,
+  labels,
   defaultOpen = false,
 }: {
   login: string;
+  labels?: RarityLabels;
   defaultOpen?: boolean;
 }) {
   const [status, setStatus] = useState<Status>("idle");
@@ -82,7 +85,7 @@ export default function ShareMenuPopup({
   }
 
   async function shareNatively() {
-    const text = shareText(login);
+    const text = shareText(login, labels);
     try {
       await navigator.share({ title: text, text, url });
     } catch {
@@ -111,7 +114,7 @@ export default function ShareMenuPopup({
               <Menu.Separator className="mx-1 my-1 h-px bg-border" />
               <Menu.LinkItem
                 className={ITEM}
-                href={xShareUrl(url, login)}
+                href={xShareUrl(url, login, labels)}
                 target="_blank"
                 rel="noopener noreferrer"
                 closeOnClick

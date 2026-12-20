@@ -108,6 +108,8 @@ export function archetype(data: CardData): Archetype {
   return best;
 }
 
-export function rarity(data: CardData): { tier: Tier; archetype: Archetype } {
+export type RarityLabels = { tier: Tier; archetype: Archetype };
+
+export function rarity(data: CardData): RarityLabels {
   return { tier: tierForScore(rarityScore(data)), archetype: archetype(data) };
 }

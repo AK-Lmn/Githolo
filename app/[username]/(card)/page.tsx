@@ -5,6 +5,7 @@ import { NewSearchLink } from "@/components/NewSearchLink";
 import { ShareMenu } from "@/components/ShareMenu";
 import { loadCardMetadata } from "@/lib/card-metadata";
 import { GithubError } from "@/lib/github";
+import { rarity } from "@/lib/rarity";
 import type { CardData } from "@/lib/types";
 import { requestCardData } from "@/lib/request-card";
 import { decodeSegment } from "@/lib/username";
@@ -39,7 +40,7 @@ export default async function CardPage({ params }: Props) {
       <h1 className="sr-only">GitHub card for @{data.login}</h1>
       <HoloCard data={data} />
       <div className="flex gap-2">
-        <ShareMenu login={data.login} />
+        <ShareMenu login={data.login} labels={rarity(data)} />
         <NewSearchLink />
       </div>
     </div>

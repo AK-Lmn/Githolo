@@ -153,6 +153,49 @@ describe("ShareMenu", () => {
     expect(trigger()).toHaveTextContent("Share");
   });
 
+  it("puts the labels in the device share text", async () => {
+    setNativeShare(true);
+    share.mockResolvedValue();
+    render(
+      <ShareMenu
+        login="octocat"
+        labels={{ tier: "Mythic", archetype: "Maintainer" }}
+      />,
+    );
+    await openMenu();
+    await choose("Share via…");
+
+    const text = "@octocat is a Mythic Maintainer on githolo";
+    expect(share).toHaveBeenCalledWith({ title: text, text, url: CARD_URL });
+  });
+
+  it("puts the labels in the Post on X link", async () => {
+    render(
+      <ShareMenu
+        login="octocat"
+        labels={{ tier: "Holo", archetype: "Builder" }}
+      />,
+    );
+    await openMenu();
+
+    const href = screen
+      .getByRole("menuitem", { name: "Post on X" })
+      .getAttribute("href");
+    expect(new URL(href!).searchParams.get("text")).toBe(
+      "@octocat is a Holo Builder on githolo",
+    );
+  });
+
+  it("keeps the plain Post on X text without labels", async () => {
+    render(<ShareMenu login="octocat" />);
+    await openMenu();
+
+    const href = screen
+      .getByRole("menuitem", { name: "Post on X" })
+      .getAttribute("href");
+    expect(new URL(href!).searchParams.get("text")).toBe("@octocat on githolo");
+  });
+
   it("stays quiet when the share sheet is dismissed", async () => {
     setNativeShare(true);
     share.mockRejectedValue(new DOMException("cancelled", "AbortError"));

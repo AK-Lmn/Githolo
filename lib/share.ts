@@ -1,10 +1,19 @@
-export function shareText(login: string): string {
-  return `@${login} on githolo`;
+import type { RarityLabels } from "@/lib/rarity";
+
+export function shareText(login: string, labels?: RarityLabels): string {
+  if (!labels) return `@${login} on githolo`;
+  const kind = `${labels.tier} ${labels.archetype}`;
+  const article = /^[aeiou]/i.test(kind) ? "an" : "a";
+  return `@${login} is ${article} ${kind} on githolo`;
 }
 
-export function xShareUrl(cardUrl: string, login: string): string {
+export function xShareUrl(
+  cardUrl: string,
+  login: string,
+  labels?: RarityLabels,
+): string {
   const url = new URL("https://x.com/intent/post");
-  url.searchParams.set("text", shareText(login));
+  url.searchParams.set("text", shareText(login, labels));
   url.searchParams.set("url", cardUrl);
   return url.toString();
 }

@@ -16,11 +16,47 @@ describe("shareText", () => {
   });
 });
 
+describe("shareText with labels", () => {
+  it("says what kind of card it is", () => {
+    expect(
+      shareText("AK-Lmn", { tier: "Mythic", archetype: "Maintainer" }),
+    ).toBe("@AK-Lmn is a Mythic Maintainer on githolo");
+  });
+
+  it("reads right for an organisation", () => {
+    expect(
+      shareText("vercel", { tier: "Secret", archetype: "Collective" }),
+    ).toBe("@vercel is a Secret Collective on githolo");
+  });
+
+  it("uses 'an' before a vowel", () => {
+    expect(
+      shareText("octocat", { tier: "Epic" as never, archetype: "Explorer" }),
+    ).toBe("@octocat is an Epic Explorer on githolo");
+  });
+
+  it("falls back to the plain wording without labels", () => {
+    expect(shareText("octocat", undefined)).toBe("@octocat on githolo");
+  });
+});
+
 describe("xShareUrl", () => {
   it("opens the X compose intent with the text and card URL", () => {
     const url = new URL(xShareUrl(CARD_URL, "octocat"));
     expect(url.origin + url.pathname).toBe("https://x.com/intent/post");
     expect(url.searchParams.get("text")).toBe("@octocat on githolo");
+    expect(url.searchParams.get("url")).toBe(CARD_URL);
+  });
+});
+
+describe("xShareUrl with labels", () => {
+  it("carries the labelled text", () => {
+    const url = new URL(
+      xShareUrl(CARD_URL, "octocat", { tier: "Holo", archetype: "Builder" }),
+    );
+    expect(url.searchParams.get("text")).toBe(
+      "@octocat is a Holo Builder on githolo",
+    );
     expect(url.searchParams.get("url")).toBe(CARD_URL);
   });
 });
