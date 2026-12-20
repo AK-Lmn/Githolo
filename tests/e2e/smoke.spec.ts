@@ -62,6 +62,37 @@ test("Post on X carries the labels", async ({ page }) => {
   );
 });
 
+test("the site has its own icons and a manifest", async ({ page, request }) => {
+  await page.goto("/");
+
+  const hrefs = await page
+    .locator('link[rel~="icon"], link[rel="apple-touch-icon"]')
+    .evaluateAll((links) => links.map((l) => l.getAttribute("href") ?? ""));
+  expect(hrefs.some((h) => h.includes("icon.svg"))).toBe(true);
+  expect(hrefs.some((h) => h.includes("favicon.ico"))).toBe(true);
+  expect(hrefs.some((h) => h.includes("apple-icon"))).toBe(true);
+
+  const types: Record<string, string> = {
+    "/icon.svg": "image/svg+xml",
+    "/favicon.ico": "image/x-icon",
+    "/apple-icon.png": "image/png",
+    "/icons/icon-512.png": "image/png",
+  };
+  for (const [path, type] of Object.entries(types)) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    expect(res.headers()["content-type"], path).toContain(type);
+  }
+
+  const manifest = await request.get("/manifest.webmanifest");
+  expect(manifest.status()).toBe(200);
+  const body = await manifest.json();
+  expect(body.name).toBe("githolo");
+  for (const icon of body.icons) {
+    expect((await request.get(icon.src)).status(), icon.src).toBe(200);
+  }
+});
+
 test("unknown user shows not-found page with a 404", async ({ page }) => {
   const res = await page.goto("/nobody-here-xyz");
   expect(res?.status()).toBe(404);
