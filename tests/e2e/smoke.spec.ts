@@ -90,14 +90,15 @@ test("card page carries a link preview image", async ({ page, request }) => {
     .locator('meta[property="og:image"]')
     .getAttribute("content");
   expect(image).toMatch(
-    /^http:\/\/localhost:\d+\/api\/card\/githolo-demo\/image$/,
+    /^http:\/\/localhost:\d+\/api\/card\/githolo-demo\/image\?v=\d+$/,
   );
   await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
     "content",
     "summary_large_image",
   );
 
-  const res = await request.get(new URL(image!).pathname);
+  const imageUrl = new URL(image!);
+  const res = await request.get(imageUrl.pathname + imageUrl.search);
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toBe("image/png");
 });

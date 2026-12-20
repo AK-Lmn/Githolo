@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  CARD_IMAGE_VERSION,
   cardImagePath,
+  previewImagePath,
   linkedinShareUrl,
   shareText,
   xShareUrl,
@@ -46,5 +48,24 @@ describe("cardImagePath", () => {
 
   it("encodes the login", () => {
     expect(cardImagePath("a b")).toBe("/api/card/a%20b/image");
+  });
+});
+
+describe("previewImagePath", () => {
+  it("adds the image version so platforms refetch a redesigned image", () => {
+    expect(previewImagePath("octocat")).toBe(
+      `/api/card/octocat/image?v=${CARD_IMAGE_VERSION}`,
+    );
+  });
+
+  it("uses a positive whole-number version", () => {
+    expect(Number.isInteger(CARD_IMAGE_VERSION)).toBe(true);
+    expect(CARD_IMAGE_VERSION).toBeGreaterThan(0);
+  });
+
+  it("encodes the login like the plain image path", () => {
+    expect(previewImagePath("a b")).toBe(
+      `/api/card/a%20b/image?v=${CARD_IMAGE_VERSION}`,
+    );
   });
 });

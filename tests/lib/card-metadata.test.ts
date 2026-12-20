@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cardMetadata, loadCardMetadata } from "@/lib/card-metadata";
 import { GithubError } from "@/lib/github";
+import { previewImagePath } from "@/lib/share";
 import type { CardData } from "@/lib/types";
 
 describe("cardMetadata", () => {
@@ -14,7 +15,7 @@ describe("cardMetadata", () => {
       type: "profile",
       images: [
         {
-          url: "/api/card/octocat/image",
+          url: previewImagePath("octocat"),
           width: 1200,
           height: 630,
           alt: "githolo card for @octocat",
@@ -23,7 +24,7 @@ describe("cardMetadata", () => {
     });
     expect(meta.twitter).toMatchObject({
       card: "summary_large_image",
-      images: ["/api/card/octocat/image"],
+      images: [previewImagePath("octocat")],
     });
   });
 
@@ -40,13 +41,13 @@ describe("cardMetadata", () => {
       url: "/ak-lmn",
       images: [
         {
-          url: "/api/card/ak-lmn/image",
+          url: previewImagePath("ak-lmn"),
           alt: "githolo card for @AK-Lmn",
         },
       ],
     });
     expect(meta.twitter).toMatchObject({
-      images: ["/api/card/ak-lmn/image"],
+      images: [previewImagePath("ak-lmn")],
     });
   });
 });

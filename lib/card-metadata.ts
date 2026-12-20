@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cardImagePath } from "@/lib/share";
+import { previewImagePath } from "@/lib/share";
 import type { CardData } from "@/lib/types";
 import { isValidUsername, normalizeUsername } from "@/lib/username";
 
@@ -12,7 +12,7 @@ export function cardMetadata(username: string, login?: string): Metadata {
 
   const handle = login ?? name;
   const title = `@${handle} | githolo`;
-  const image = cardImagePath(name);
+  const image = previewImagePath(name);
   return {
     title,
     openGraph: {
