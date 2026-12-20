@@ -14,8 +14,8 @@ export const ARCHETYPES = [
 ] as const;
 export type Archetype = (typeof ARCHETYPES)[number];
 
-// Starting values from the spec. They are estimates, not measured
-// percentiles, and get calibrated against real profiles before shipping.
+// Estimates, not measured percentiles: there is no global dataset. Tuned in
+// the task 2 calibration pass (see docs/execution-notes.md).
 // Lowest score that earns each tier (Foil is everything below prismatic).
 export const TIER_CUTOFFS = {
   prismatic: 0.4,
@@ -26,9 +26,9 @@ export const TIER_CUTOFFS = {
 
 // A stat equal to its median scores 0.5. Weight is its share of the total.
 const STATS = {
-  mergedPrs: { weight: 3, median: 50 },
-  followers: { weight: 2, median: 10 },
-  publicRepos: { weight: 1, median: 15 },
+  mergedPrs: { weight: 3, median: 60 },
+  followers: { weight: 3, median: 60 },
+  publicRepos: { weight: 1, median: 25 },
   contributionStreak: { weight: 1, median: 14 },
 } as const;
 

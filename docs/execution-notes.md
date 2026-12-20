@@ -53,3 +53,15 @@ Small polish (optional):
 - Declare `@next/env` explicitly in `package.json`.
 - `npm audit` reports 6 transitive vulnerabilities (drizzle-kit esbuild, the postcss copy bundled in next). No 15.x fix exists.
 - Commit sign-offs are under the agent identity. Squash-merge with `-s` if you want your own DCO line.
+
+## Rarity calibration (2026-12-20)
+
+Sample: 26 profiles read through the production card route. 17 real accounts (15 individuals, including the owner's own, and 2 organisations; all but the owner's are very prominent public maintainers) and 9 synthetic low-to-mid profiles written by hand to cover accounts a prominent-maintainer sample cannot. The named table is not committed.
+
+Starting values (weights 3/2/1/1, medians 50/10/15/14) were too generous at the top. Followers saturated near 100, so any organisation with a few hundred followers reached Secret, and an account with 300k followers but few merged PRs landed in Holo.
+
+Final values: weights PRs 3, followers 3, repos 1, streak 1; medians 60, 60, 25, 14. Cut-offs unchanged (0.40, 0.75, 0.90, 0.99).
+
+Spread of the sample under the final values: Foil 7, Prismatic 2, Holo 8, Mythic 5, Secret 4. Seven of the nine synthetic accounts (new, beginner, student, streak-only, language-focused and typical) are Foil; the active developer is Prismatic and the busy open-source developer is Mythic; Holo and above are otherwise prominent maintainers or organisations.
+
+Limits: the real accounts skew famous, so the low end rests on synthetic profiles and the real spread says little about the middle. The streak is the current streak, so a prominent account can score lower on a day it is 0. Maintainer strength (merged PRs over 100) is unbounded, so it outranks every other archetype for high-volume contributors; Polyglot fired for one real account and Specialist for six, but only the less active ones keep those labels. Revisit if the label mix looks narrow after launch.

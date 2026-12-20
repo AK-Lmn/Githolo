@@ -97,8 +97,8 @@ describe("rarityScore", () => {
   it("scores an org from repos and followers only", () => {
     const org = person({
       isOrg: true,
-      publicRepos: 15,
-      followers: 10,
+      publicRepos: 25,
+      followers: 60,
       mergedPrs: null,
       contributionStreak: null,
     });
