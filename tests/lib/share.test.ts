@@ -19,8 +19,8 @@ describe("shareText", () => {
 describe("shareText with labels", () => {
   it("says what kind of card it is", () => {
     expect(
-      shareText("AK-Lmn", { tier: "Mythic", archetype: "Maintainer" }),
-    ).toBe("@AK-Lmn is a Mythic Maintainer on githolo");
+      shareText("AK-Lmn", { tier: "Mythic", archetype: "Shipper" }),
+    ).toBe("@AK-Lmn is a Mythic Shipper on githolo");
   });
 
   it("reads right for an organisation", () => {

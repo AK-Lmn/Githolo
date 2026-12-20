@@ -55,16 +55,16 @@ describe("cardMetadata", () => {
 const bytes = (text: string) => new TextEncoder().encode(text).length;
 
 describe("cardMetadata with labels", () => {
-  const labels = { tier: "Mythic", archetype: "Maintainer" } as const;
+  const labels = { tier: "Mythic", archetype: "Shipper" } as const;
 
   it("puts the tier and archetype in the title, og:title and image alt", () => {
     const meta = cardMetadata("ak-lmn", "AK-Lmn", labels);
 
-    expect(meta.title).toBe("@AK-Lmn · Mythic Maintainer | githolo");
+    expect(meta.title).toBe("@AK-Lmn · Mythic Shipper | githolo");
     expect(meta.openGraph).toMatchObject({
-      title: "@AK-Lmn · Mythic Maintainer | githolo",
+      title: "@AK-Lmn · Mythic Shipper | githolo",
       url: "/ak-lmn",
-      images: [{ alt: "githolo card for @AK-Lmn, a Mythic Maintainer" }],
+      images: [{ alt: "githolo card for @AK-Lmn, a Mythic Shipper" }],
     });
   });
 
@@ -72,7 +72,7 @@ describe("cardMetadata with labels", () => {
     const login = "a".repeat(39);
     const meta = cardMetadata(login, login, {
       tier: "Prismatic",
-      archetype: "Maintainer",
+      archetype: "Shipper",
     });
 
     expect(meta.title).toBe(`@${login} · Prismatic | githolo`);
@@ -83,7 +83,7 @@ describe("cardMetadata with labels", () => {
     const login = "a".repeat(39);
     const meta = cardMetadata(login, login, {
       tier: "T".repeat(40) as never,
-      archetype: "Maintainer",
+      archetype: "Shipper",
     });
 
     expect(meta.title).toBe(`@${login} | githolo`);
@@ -95,12 +95,12 @@ describe("cardMetadata with labels", () => {
       const title = String(
         cardMetadata(login, login, {
           tier: "Prismatic",
-          archetype: "Maintainer",
+          archetype: "Shipper",
         }).title,
       );
       expect(bytes(title)).toBeLessThanOrEqual(70);
       expect([
-        `@${login} · Prismatic Maintainer | githolo`,
+        `@${login} · Prismatic Shipper | githolo`,
         `@${login} · Prismatic | githolo`,
         `@${login} | githolo`,
       ]).toContain(title);

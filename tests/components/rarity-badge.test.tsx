@@ -23,9 +23,9 @@ const CARD_BACKGROUNDS = ["#ffffff", "#141414"];
 
 describe("RarityBadge", () => {
   it("writes the tier and the archetype out as text", () => {
-    render(<RarityBadge tier="Mythic" archetype="Maintainer" />);
+    render(<RarityBadge tier="Mythic" archetype="Shipper" />);
     expect(screen.getByText("Mythic")).toBeTruthy();
-    expect(screen.getByText("Maintainer")).toBeTruthy();
+    expect(screen.getByText("Shipper")).toBeTruthy();
   });
 
   it.each(TIERS)("shows the %s tier name", (tier) => {

@@ -5,7 +5,7 @@ export type Tier = (typeof TIERS)[number];
 
 export const ARCHETYPES = [
   "Streaker",
-  "Maintainer",
+  "Shipper",
   "Polyglot",
   "Specialist",
   "Builder",
@@ -72,7 +72,7 @@ const RULES: { name: Archetype; strength: (data: CardData) => number }[] = [
     name: "Streaker",
     strength: (d) => atLeast(d.contributionStreak ?? 0, 30),
   },
-  { name: "Maintainer", strength: (d) => atLeast(d.mergedPrs ?? 0, 100) },
+  { name: "Shipper", strength: (d) => atLeast(d.mergedPrs ?? 0, 100) },
   {
     name: "Polyglot",
     strength: (d) => {

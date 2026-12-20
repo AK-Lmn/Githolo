@@ -159,13 +159,13 @@ describe("ShareMenu", () => {
     render(
       <ShareMenu
         login="octocat"
-        labels={{ tier: "Mythic", archetype: "Maintainer" }}
+        labels={{ tier: "Mythic", archetype: "Shipper" }}
       />,
     );
     await openMenu();
     await choose("Share via…");
 
-    const text = "@octocat is a Mythic Maintainer on githolo";
+    const text = "@octocat is a Mythic Shipper on githolo";
     expect(share).toHaveBeenCalledWith({ title: text, text, url: CARD_URL });
   });
 

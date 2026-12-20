@@ -129,9 +129,9 @@ describe("archetype", () => {
     expect(archetype(person({ contributionStreak: 30 }))).toBe("Streaker");
   });
 
-  it("fires Maintainer at 100 merged PRs and not at 99", () => {
+  it("fires Shipper at 100 merged PRs and not at 99", () => {
     expect(archetype(person({ mergedPrs: 99 }))).toBe("Explorer");
-    expect(archetype(person({ mergedPrs: 100 }))).toBe("Maintainer");
+    expect(archetype(person({ mergedPrs: 100 }))).toBe("Shipper");
   });
 
   it("fires Builder at 30 repos and not at 29", () => {
@@ -165,24 +165,24 @@ describe("archetype", () => {
   });
 
   it("picks the rule met by the widest margin", () => {
-    // Streaker 60/30 = 2.0 beats Maintainer 150/100 = 1.5.
+    // Streaker 60/30 = 2.0 beats Shipper 150/100 = 1.5.
     expect(archetype(person({ contributionStreak: 60, mergedPrs: 150 }))).toBe(
       "Streaker",
     );
-    // Maintainer 300/100 = 3.0 beats Streaker 60/30 = 2.0.
+    // Shipper 300/100 = 3.0 beats Streaker 60/30 = 2.0.
     expect(archetype(person({ contributionStreak: 60, mergedPrs: 300 }))).toBe(
-      "Maintainer",
+      "Shipper",
     );
   });
 
   it("breaks an exact tie by the listed order", () => {
-    // Streaker 30/30 and Maintainer 100/100 are both exactly 1.0.
+    // Streaker 30/30 and Shipper 100/100 are both exactly 1.0.
     expect(archetype(person({ contributionStreak: 30, mergedPrs: 100 }))).toBe(
       "Streaker",
     );
-    // Maintainer 100/100 and Builder 30/30 are both exactly 1.0.
+    // Shipper 100/100 and Builder 30/30 are both exactly 1.0.
     expect(archetype(person({ mergedPrs: 100, publicRepos: 30 }))).toBe(
-      "Maintainer",
+      "Shipper",
     );
   });
 

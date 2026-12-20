@@ -6,10 +6,10 @@ import { TIERS } from "@/lib/rarity";
 describe("ImageLabels", () => {
   it("writes the tier and the archetype out as text", () => {
     const html = renderToStaticMarkup(
-      <ImageLabels tier="Mythic" archetype="Maintainer" />,
+      <ImageLabels tier="Mythic" archetype="Shipper" />,
     );
     expect(html).toContain("Mythic");
-    expect(html).toContain("Maintainer");
+    expect(html).toContain("Shipper");
   });
 
   it.each(TIERS)("shows the %s tier name", (tier) => {
